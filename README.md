@@ -1,7 +1,7 @@
 # Island Retreat
 
 Gentle yoga at home, led by a trainer in a Japanese inn. It plays full screen on a TV or a phone, from the same address, with nothing to connect. Light aerobics comes later.
-Sister to Island Resort. This repository is called `Fit`.
+Sister to Island Resort.
 
 | File | What it holds |
 |---|---|
