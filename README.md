@@ -1,4 +1,6 @@
 # Island Retreat
 
-Gentle yoga and light aerobics at home, led by a trainer in a Japanese inn. It plays full screen on a TV, on a phone, or on both.
-Sister to Island Resort. This repository is called `Fit`.
+Gentle yoga at home, led by a trainer in a Japanese inn. It plays full screen on a TV or a phone, from the same address, with nothing to connect. Light aerobics comes later.
+Sister to Island Resort.
+
+For now this branch holds only a holding page. The game itself is on the `yoga` branch until its owner approves it.

@@ -1,10 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must match the Worker's name in the Cloudflare dashboard.
-  "name": "fit",
+  "name": "island-retreat",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "preview_urls": true,
   "send_metrics": false,
   "assets": { "directory": "./public" },
+  // Test addresses for branches need this block, even when it has nothing in it.
+  "previews": {},
   "observability": { "enabled": true }
 }
