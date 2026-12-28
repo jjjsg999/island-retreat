@@ -31,7 +31,7 @@ function menu() {
 function list(on, focus = true) { $('goals').hidden = $('soon').hidden = on; $('poses').hidden = $('all').hidden = $('back').hidden = !on; lead(on ? 'Choose a pose, or take all four.' : LEAD); if (focus) (on ? $('poses') : $('goals')).querySelector('button').focus({ preventScroll: true }); }
 let near = '', dipped = false; const place = () => { const home = document.body.dataset.page !== 'play'; document.body.dataset.view = home ? '' : near; room.look(...(home ? tall() ? [0, -.36, 1] : [-.34, 0, 1] : near === 'mat' ? tall() ? [0, -.55, 1.04] : [0, -1, Math.max(1, 1.95 * Math.min(1, innerWidth / innerHeight / 1.66))] : near ? tall() ? [0, .10, 1.8] : [0, .64, 2.15] : tall() ? [0, -.10, 1] : [0, 0, 1])); };
 function home() { near = ''; lift(); page('home'); $('home').hidden = false; $('play').hidden = true; paused = false; sound.pause(false); sound.hush(); body.stop(); place(); sleepOk(); }
-/* ---- an ache: how it is today, what the course holds, and where it comes from ---- */
+/* ---- an ache: how it is today, what the course holds, and its sources behind a button ---- */
 const CARE = {
   neck: ['See a doctor before you exercise if the pain:', ['came after a fall or an accident', 'comes with numbness, weakness or tingling in an arm', 'comes with a fever, or with trouble walking or keeping your balance']],
   headache: ['Get medical help straight away if the headache:', ['is sudden and very severe', 'came after a knock to the head', 'comes with a fever, a stiff neck, confusion or weakness', 'comes with trouble seeing or speaking']],
@@ -43,8 +43,13 @@ function ask(id) { asked = id; sound.wake(); $('nowname').textContent = COURSES[
 function care(id, head, first) { const [text, points, more] = CARE[id]; $('carehead').textContent = head; $('careintro').textContent = first; $('caretext').textContent = text; $('carelist').replaceChildren(...points.map(t => el('li', t))); $('caremore').textContent = more || ''; $('caremore').hidden = !more; $('care').showModal(); }
 function show(id) {
   const c = COURSES[id]; $('coursehead').textContent = c.name; $('coursetext').textContent = `${minutes(id)} minutes. You need: ${c.needs[0].toLowerCase()}${c.needs.slice(1)}`;
-  $('courselist').replaceChildren(...c.blocks.map(b => { const li = el('li', ''), from = el('small', 'From '); b.src.forEach((k, i) => { const [org, page, url] = SRC[k]; from.append(...(i ? [' and '] : []), el('a', `${org}, ${page[0].toLowerCase()}${page.slice(1)}`, { href: url, target: '_blank', rel: 'noopener' })); }); li.append(el('b', b.name), el('span', b.how), from); return li; })); $('course').showModal(); $('course').scrollTop = 0;
+  $('courselist').replaceChildren(...c.blocks.map(b => { const li = el('li', ''); li.append(el('b', b.name), el('span', b.how)); return li; }));
+  $('srclist').replaceChildren(...[...new Set(c.blocks.flatMap(b => b.src))].map(k => { const [org, page, url] = SRC[k], li = el('li', ''); li.append(el('a', `${org}, ${page[0].toLowerCase()}${page.slice(1)}`, { href: url, target: '_blank', rel: 'noopener' }), el('span', [...new Set(c.blocks.filter(b => b.src.includes(k)).map(b => b.name))].join(', '))); return li; }));
+  sources(false); $('course').showModal(); $('course').scrollTop = 0;
 }
+// Where the exercises come from stays folded away until someone asks for it.
+function sources(on) { $('sources').hidden = !on; $('srcmore').textContent = on ? 'Hide sources' : 'Show sources'; $('srcmore').setAttribute('aria-expanded', on); if (on) $('srcmore').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+$('srcmore').onclick = () => sources($('sources').hidden);
 // After a course: better, same or worse. Worse twice in a row means it is time to see someone.
 function felt(how) { const id = picked, worse = how === 'worse' ? +get('worse.' + id, 0) + 1 : 0; put('worse.' + id, worse); home(); list(false, false); lead(how === 'better' ? 'Good to hear. Come back in a day or two.' : how === 'same' ? 'That is normal at first. Give it a few weeks.' : LEAD); if (worse) care(id, worse > 1 ? 'Time to see someone' : 'Take it easy today', worse > 1 ? 'It has felt worse twice in a row. Please see a doctor or a physiotherapist before you do this course again.' : 'Some soreness can happen at first. Rest today, and do less next time.'); }
 /* ---- a session ---- */

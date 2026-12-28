@@ -38,7 +38,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 
 ## The courses
 
-- Every exercise names its source in `courses.js`, and the app shows it before the course starts. An exercise without a source does not go in.
+- Every exercise names its source in `courses.js`, and the course page shows it behind a "Show sources" button. An exercise without a source does not go in.
 - The mix, order and timings are our own. A physiotherapist should check them before the main address carries them.
 - Golf fitness uses TPI and SuperSpeed exercises only, and stays off the public address until both have agreed in writing.
 
