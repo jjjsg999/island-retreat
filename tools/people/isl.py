@@ -1,5 +1,5 @@
-import bpy,sys,numpy as np
-sys.path.insert(0,'/home/claude/work/people/rb'); from look import load
+import bpy,sys,os,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from look import load
 def islands(me):
     uv=me.uv_layers[0].data; par=list(range(len(me.polygons)))
     def f(a):

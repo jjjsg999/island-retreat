@@ -1,7 +1,7 @@
 # cast.py <woman|man> : puts a trainer together from pieces of Rocketbox people (MIT licence) and writes the app's files
 import bpy,sys,json,struct,numpy as np,cv2,os
-sys.path.insert(0,'/home/claude/work/people/rb'); from look import load; from isl import islands
-name=sys.argv[1]; OUT='/home/claude/work/people/rb/out/'; TX='/home/claude/work/people/rb/tex/'
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from look import load,WORK; from isl import islands
+name=sys.argv[1]; OUT=WORK+'out/'; TX=WORK+'tex/'; os.makedirs(OUT,exist_ok=True)
 hx=lambda h: np.array([int(h[i:i+2],16) for i in(0,2,4)],float)
 F02='Professions/Sports_Female_02'; F01='Professions/Sports_Female_01'; M10='Adults/Male_Adult_10'; M09='Adults/Male_Adult_09'; M01='Professions/Sports_Male_01'
 # each piece: whose, which faces (kind of picture, uv box low, uv box high, place low, place high), and the first letter of its pictures
@@ -145,7 +145,7 @@ q=lambda n,a,z=Z: cv2.imwrite(f'{OUT}{name}-{n}.webp',a if z==Z else cv2.resize(
 sk=cv2.GaussianBlur(isskin(C).astype(np.float32),(0,0),3); q('body_rough',np.repeat(((.93-.38*sk)*255).astype(np.uint8)[...,None],3,2),512); hs=cv2.GaussianBlur((isskin(HC)&face).astype(np.float32),(0,0),4); r=.72-.2*hs; ey=[(.265*Z,.935*Z,.085*Z)]; yy,xx=np.mgrid[:Z,:Z]
 for cx,cy,rr in ey: r[(xx-cx)**2+(yy-cy)**2<rr*rr]=.07
 q('head_rough',np.repeat((r*255).astype(np.uint8)[...,None],3,2),512); q('body_color',C); q('head_color',HC); q('body_normal',NM,1024); q('head_normal',HN,1024); cv2.imwrite(f'{OUT}{name}-opacity_color.webp',cv2.resize(OC,(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,88])
-cv2.imwrite(f'/home/claude/work/out/{name}-tex.jpg',np.hstack([cv2.resize(C,(900,900),interpolation=cv2.INTER_AREA),cv2.resize(HC,(900,900),interpolation=cv2.INTER_AREA)]),[1,88])
+cv2.imwrite(f'{WORK}{name}-tex.jpg',np.hstack([cv2.resize(C,(900,900),interpolation=cv2.INTER_AREA),cv2.resize(HC,(900,900),interpolation=cv2.INTER_AREA)]),[1,88])
 # ---- the file ----
 blob=b''; # how much smaller this head is than the one the hand places were made for, and how many degrees the palms need to lie flat
 FIT={'woman':[1.0079,.889,.8265,0,0,.0091],'man':[.9669,.8217,.9313,0,0,-.0091]}[name]

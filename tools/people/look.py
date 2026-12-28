@@ -1,6 +1,8 @@
-import bpy,sys,glob,math
+import bpy,sys,os,glob,math
 from mathutils import Vector
-R='/home/claude/work/people/rocketbox/Assets/Avatars/'
+# WORK is a folder for downloads and drafts, outside the repository or the ignored work/ inside it
+WORK=os.path.abspath(os.environ.get('WORK',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../work')))+'/'
+R=WORK+'rocketbox/Assets/Avatars/'
 def load(path,facial=True):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     f=glob.glob(R+path+'/Export/*%s.fbx'%('_facial' if facial else ''))[0]
