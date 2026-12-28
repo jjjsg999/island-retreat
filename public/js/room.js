@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { loadBody } from './body.js';
 import { figure } from './figure.js';
+import { props } from './props.js';
 const VIEWS = { wide: { z: 7, tx: Math.tan(19.5 * Math.PI / 180) * 2.2, ty: Math.tan(19.5 * Math.PI / 180) }, tall: { z: 8.4, tx: Math.tan(10.75 * Math.PI / 180), ty: Math.tan(10.75 * Math.PI / 180) * 21 / 9 } }, EYE = 1.15, MAT = 2.9;
 export async function makeRoom(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.toneMapping = T.AgXToneMapping; gl.toneMappingExposure = 1.42; gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap; gl.autoClear = false; gl.setClearColor(0x1c130d);
@@ -27,6 +28,7 @@ export async function makeRoom(canvas) {
   // the polished floor gives back a faint picture of the trainer
   const rt = new T.WebGLRenderTarget(8, 8, { samples: 0 }), fu = { map: { value: rt.texture }, px: { value: new T.Vector2() } }, shine = new T.Mesh(new T.PlaneGeometry(5, 3.4), new T.ShaderMaterial({ uniforms: fu, transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: `
     uniform sampler2D map; uniform vec2 px; varying vec3 w; void main(){ vec2 s = gl_FragCoord.xy / px; float d = clamp((w.z - ${(MAT + .36).toFixed(2)}) / 2.6, 0., 1.), b = .0015 + d * .011; vec4 c = vec4(0.); for (int i = -3; i <= 3; i++) for (int j = -1; j <= 1; j++) c += texture2D(map, s + vec2(float(j) * b * .5, float(i) * b)); c /= 21.; gl_FragColor = vec4(c.rgb / max(c.a, .001), c.a * .30 * (1. - d * .55)); }` })); shine.rotation.x = -Math.PI / 2; shine.position.set(0, .002, MAT + .362 + 1.7); sc.add(shine);
+  const things = props();
   async function light(s) { const b = await fetch(`room/env-${s}.bin`).then(r => r.arrayBuffer()), f = new Float32Array(b), n = 64, m = 32, d = new Float32Array(n * m * 4); for (let i = 0; i < n * m; i++) { d[i * 4] = f[i * 3]; d[i * 4 + 1] = f[i * 3 + 1]; d[i * 4 + 2] = f[i * 3 + 2]; d[i * 4 + 3] = 1; } const t = new T.DataTexture(d, n, m, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; const p = new T.PMREMGenerator(gl), e = p.fromEquirectangular(t).texture; sc.environment = e; sc.environmentIntensity = 1.0; const a = s === 'autumn'; rim.color.set(a ? 0xffe0b0 : 0xf2ffe2); rim2.color.set(a ? 0xffd090 : 0xfff0d2); }
   const wantKind = () => W / H >= 1 ? 'wide' : 'tall';
   async function dress(s, k) { const [g, r] = await Promise.all([pic(`room/garden-${s}.webp`), pic(`room/${k}-${s}.webp`)]); if (s !== season || k !== wantKind()) return; u.garden.value = g; u.room.value = r; kind = k; frame(); }
@@ -37,7 +39,7 @@ export async function makeRoom(canvas) {
   }
   function size() { W = innerWidth; H = innerHeight; const small = Math.min(W, H) < 600, r = Math.min(devicePixelRatio || 1, small ? 2 : 1.75, 3000 / Math.max(W, H)); gl.setPixelRatio(Math.max(1, r)); gl.setSize(W, H, false); const d = gl.getDrawingBufferSize(new T.Vector2()); fu.px.value.copy(d); rt.setSize(Math.round(d.x / 3), Math.round(d.y / 3)); if (wantKind() !== kind) dress(season, wantKind()); else frame(); }
   addEventListener('resize', size);
-  async function trainer(name) { const b = await (bodies[name] ||= loadBody(name).then(b => { b.fig = figure(b); b.group.position.set(0, .007, MAT); b.group.visible = false; sc.add(b.group); return b; })); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; return b; }
+  async function trainer(name) { const b = await (bodies[name] ||= loadBody(name).then(b => { b.fig = figure(b); b.group.position.set(0, .007, MAT); b.group.visible = false; sc.add(b.group); return b; })); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; b.group.add(things.all); return b; }
   size();
   return {
     gl, scene: sc, cam, uniforms: u, bodies,
@@ -48,7 +50,7 @@ export async function makeRoom(canvas) {
       u.time.value = time; u.fade.value = Math.min(1, u.fade.value + (kind ? dt * .9 : 0)); const k = 1 - Math.exp(-dt * 2.6), d = [want[0] - shiftX, want[1] - shiftY, want[2] - zoom]; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > .0005) { shiftX += d[0] * k; shiftY += d[1] * k; zoom += d[2] * k; frame(); }
       gl.setRenderTarget(null); gl.clear(); if (!kind) return; gl.render(back, noCam); gl.clearDepth();
       if (who) {
-        const P = who.fig.info.P, k = kind === 'tall' ? .94 : 1; who.group.scale.setScalar(k); /* a touch smaller on a phone, so that wide arms fit */ ['L', 'R'].forEach((s, i) => { const a = P['foot.' + s], t = P['toes.' + s], m = feet[i], h = Math.max(0, Math.min(a.y, t.y) - .06); m.position.set((a.x + t.x) / 2 * k, .0095, (a.z + t.z) / 2 * k + MAT); m.rotation.z = Math.atan2(t.x - a.x, t.z - a.z); m.scale.set(.20 + h * .6, .36 + h * .6, 1); m.material.opacity = Math.max(0, 1 - h * 5) * .9; });
+        things.set(who.fig.info); const P = who.fig.info.P, k = kind === 'tall' ? .94 : 1; who.group.scale.setScalar(k); /* a touch smaller on a phone, so that wide arms fit */ ['L', 'R'].forEach((s, i) => { const a = P['foot.' + s], t = P['toes.' + s], m = feet[i], h = Math.max(0, Math.min(a.y, t.y) - .06); m.position.set((a.x + t.x) / 2 * k, .0095, (a.z + t.z) / 2 * k + MAT); m.rotation.z = Math.atan2(t.x - a.x, t.z - a.z); m.scale.set(.20 + h * .6, .36 + h * .6, 1); m.material.opacity = Math.max(0, 1 - h * 5) * .9; });
         // first the trainer upside down, for the floor
         const hide = [ground, shine, ...feet]; hide.forEach(o => o.visible = false); who.group.scale.y = -k; who.group.position.y = -.007; gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.shadowMap.autoUpdate = false; gl.render(sc, cam); gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null); gl.setClearColor(0x1c130d, 1); who.group.scale.y = k; who.group.position.y = .007; hide.forEach(o => o.visible = true);
       }

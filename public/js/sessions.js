@@ -2,6 +2,7 @@
 // A step: p = the shape to move to, t = seconds to get there, say = what is said as it starts, b = 'in' or 'out' for the breathing ring, d = shortest time the step lasts, pause = quiet time after the words.
 // The trainer works as a mirror: "your right" is the right-hand side of the screen, which is the trainer's own left.
 import { P, mirror } from './poses.js';
+import { COURSES } from './courses.js';
 const IN = 4.2, OUT = 5.4, M = n => mirror(P[n]);
 const inn = (say, x = {}) => ({ b: 'in', t: IN, d: IN, say, ...x }), out = (say, x = {}) => ({ b: 'out', t: OUT, d: OUT, say, ...x });
 // Quiet breaths in a held shape. Each pair is what is said on the way in and on the way out.
@@ -70,4 +71,4 @@ export const ORDER = ['breathing', 'halfmoon', 'warrior', 'tree'];
 export const CLOSE = [{ p: P.palms, t: 3, say: 'Bring your palms together. Thank you for practising with me.', pause: .3 }, { p: P.bow, t: 2.2, d: 3 }, { p: P.palms, t: 2.2 }, { p: P.stand, t: 2.6, d: 3 }];
 // One name for each sentence, used for the sound files too.
 export const slug = s => s.toLowerCase().replace(/[^a-z ]/g, '').trim().split(/ +/).slice(0, 9).join('-') + '-' + s.length;
-export const LINES = [...new Set([...Object.values(SESSIONS).flatMap(s => s.steps), ...CLOSE].map(s => s.say).filter(Boolean))];
+export const LINES = [...new Set([...Object.values(SESSIONS).flatMap(s => s.steps), ...CLOSE, ...Object.values(COURSES).flatMap(c => c.blocks.flatMap(b => b.steps))].map(s => s.say).filter(Boolean))];

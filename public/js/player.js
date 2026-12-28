@@ -1,28 +1,32 @@
 // player.js: takes the trainer through a list of steps, keeps the breathing ring in time, and gives the body its small signs of life.
-import { STAND, pose } from './figure.js';
+import { STAND, HAND, pose } from './figure.js';
 import { P } from './poses.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * t * (t * (6 * t - 15) + 10), soft = t => .5 - .5 * Math.cos(Math.PI * t), part = (a, b, t) => ease(clamp((t - a) / (b - a), 0, 1));
 export function player() {
-  let from = pose(P.stand), to = pose(P.stand), cur = { ...STAND }, t = 1e9, T = 1, list = [], i = -1, left = 0, on = null, playing = false, breath = 0, idle = 0, clock = 0, blinkAt = 2, blink = 0, b0 = 0, step = null;
+  let from = pose(P.stand), to = pose(P.stand), cur = { ...STAND }, t = 1e9, T = 1, list = [], i = -1, left = 0, on = null, playing = false, breath = 0, idle = 0, clock = 0, blinkAt = 2, blink = 0, b0 = 0, step = null, along = 0;
   function at(k) { // the shape k of the way along, with the feet picked up and set down one after the other
     const e = ease(k), o = {}; for (const n in STAND) o[n] = lerp(from[n], to[n], e);
     // hands join last and part first
     o.meet = to.meet > from.meet ? lerp(from.meet, to.meet, part(.42, 1, k)) : lerp(from.meet, to.meet, part(0, .62, k)); for (const n of ['mx', 'my', 'mz', 'point']) if (from.meet < .01) o[n] = to[n]; else if (to.meet < .01) o[n] = from[n];
     // joined hands go round the face, not through it
     if (from.meet > .5 && to.meet > .5) o.mz += Math.sin(Math.PI * e) * Math.min(.13, Math.abs(from.my - to.my) * .36);
+    // a hand sent to a place goes straight there, wherever that place was before
+    for (const s of ['L', 'R']) if (from[s + 'to'] < .01 || to[s + 'to'] < .01) for (const n of HAND) o[s + n] = (from[s + 'to'] < .01 ? to : from)[s + n]; else o[s + 'fr'] = to[s + 'fr'];
+    // turning round: the body turns, and the feet follow one after the other
+    const spin = to.face - from.face; if (Math.abs(spin) > 5) ['L', 'R'].forEach((s, i) => { const u = part(...((spin > 0) === (s === 'L') ? [.04, .56] : [.44, .96]), k); o[s + 'fc'] = from.face + spin * u - o.face; o[s + 'y'] += Math.sin(Math.PI * u) * .03; });
     let n = 0; const moves = ['L', 'R'].filter(s => (from[s + 'perch'] + to[s + 'perch'] === 0) && (Math.abs(from[s + 'x'] - to[s + 'x']) + Math.abs(from[s + 'z'] - to[s + 'z']) > .02 || Math.abs(from[s + 'out'] - to[s + 'out']) > 12));
     for (const s of moves) { const w = moves.length > 1 ? (n++ ? [.46, .96] : [.04, .54]) : [.1, .9], u = part(w[0], w[1], k), far = Math.hypot(from[s + 'x'] - to[s + 'x'], from[s + 'z'] - to[s + 'z']); for (const q of ['x', 'z', 'out', 'heel']) o[s + q] = lerp(from[s + q], to[s + q], u); o[s + 'y'] += Math.sin(Math.PI * u) * Math.min(.034, far * .22 + .004); }
     return o;
   }
-  const go = n => { i = n; step = list[i]; if (!step) { playing = false; on.done?.(); return; } from = { ...cur }; to = pose(step.p || to); T = Math.max(.01, step.t || 2); t = 0; left = step.len; b0 = breath; on.step?.(step, i); };
+  const go = n => { i = n; step = list[i]; if (!step) { playing = false; on.done?.(); return; } from = { ...cur }; to = pose(step.p || to); T = Math.max(Math.abs(to.face - from.face) > 70 ? 2.6 : .01, step.t || 2); t = 0; along = 0; left = step.len; b0 = breath; on.step?.(step, i); };
   return {
     // steps need a length in seconds, worked out beforehand from the words
     start(steps, handlers, k = 0) { list = steps; on = handlers; playing = true; go(k); }, stop() { playing = false; list = []; step = null; from = { ...cur }; to = pose(P.stand); t = 0; T = 2.4; },
-    get step() { return step; }, get index() { return i; }, get playing() { return playing; }, jump(n) { go(n); }, get shape() { return cur; }, set(p) { from = to = cur = pose(p); t = 1e9; },
+    get step() { return step; }, get left() { return left; }, get index() { return i; }, get playing() { return playing; }, jump(n) { go(n); }, get shape() { return cur; }, set(p) { from = to = cur = pose(p); t = 1e9; },
     // 0 to 1, how full the ring is, and which way it is going
     get ring() { if (!playing || !step?.b) return null; const k = clamp((step.len - left) / step.len, 0, 1); return { way: step.b, k, full: step.b === 'in' ? soft(k) : 1 - soft(k) }; },
     tick(dt, fig, eyes) {
-      clock += dt; t += dt; idle += dt; const k = clamp(t / T, 0, 1); cur = k < 1 ? at(k) : { ...to }; const r = this.ring; const want = r ? r.full : .5 - .5 * Math.cos(clock * 2 * Math.PI / 5.2); breath += (want - breath) * (1 - Math.exp(-dt * 5));
+      clock += dt; t += dt; idle += dt; const k = clamp(t / T, 0, 1); cur = k < 1 ? at(k) : { ...to }; if (step?.f) { along += dt; const m = step.f(along), w = ease(clamp(along / .8, 0, 1)); for (const n in m) cur[n] = lerp(cur[n], m[n], w); } const r = this.ring; const want = r ? r.full : .5 - .5 * Math.cos(clock * 2 * Math.PI / 5.2); breath += (want - breath) * (1 - Math.exp(-dt * 5));
       if (clock > blinkAt) { blink = 1; blinkAt = clock + 2.4 + Math.random() * 3.6; } blink = Math.max(0, blink - dt * 6.5); const c = clock, w = Math.sin; const calm = Math.max(cur.Lperch, cur.Rperch);
       fig.set(cur, { breath, blink: blink > 0 ? Math.sin(Math.min(1, (1 - blink) * 1.15) * Math.PI) : 0, sway: [(w(c * .53) * .0022 + w(c * .91 + 1) * .0014) * (1 + calm * 1.6), (w(c * .41 + 2) * .002 + w(c * .83) * .0012), w(c * .37) * .7], nod: w(c * .47 + .6) * .5, look: w(c * .29) * .9, gaze: eyes });
       if (playing) { left -= dt; if (left <= 0) go(i + 1); }
