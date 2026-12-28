@@ -1,6 +1,6 @@
 # Trainers: how they are made, and how to change one
 
-Two trainers exist: `woman` (Hana) and `man` (Ren). Each is one `.body` file and seven pictures in `public/people`, about 2.3 MB together. Poses, courses, voices and the room know nothing about who the trainer is, so a trainer can be swapped without touching them.
+Three trainers exist: `woman` (Hana), `man` (Ren) and `emi` (Emi). This page is about the first two. Emi is made in another way, described in `tools/emi/README.md`. Each is one `.body` file and seven pictures in `public/people`, about 2.3 MB together. Poses, courses, voices and the room know nothing about who the trainer is, so a trainer can be swapped without touching them.
 
 ## Setting up
 
@@ -35,7 +35,7 @@ Built from these sources, the output matches `public/people` byte for byte.
 - `bones`: `[name, parent, [x, y, z]]` in metres. The trainer stands upright, faces +z, own left is +x, soles at y = 0. No joint has a turn of its own at rest: only its place matters. The solver in `public/js/figure.js` works out the rest pose, so arms may rest at any angle, palms facing down or in.
 - Joints: `pelvis`, `spine05` to `spine01`, `neck01` to `neck03`, `head`, and for `.L` and `.R`: `clavicle`, `shoulder01`, `upperarm01`, `upperarm02`, `lowerarm01`, `lowerarm02`, `wrist`, `finger1-1` to `finger5-3` (1 is the thumb), `upperleg01`, `upperleg02`, `lowerleg01`, `lowerleg02`, `foot`, `toes`, `eye`. `tail` is optional: a ponytail that swings.
 - `parts`: `body` (skin and clothes), `head`, `opacity` (hair strands and lashes). Each list is `[byte offset, count, type]`: `pos` int16 x4 (metres = value / 25000, y + 1), `nor` int8 x4, `uv` float32 x2, `bi` and `bw` uint8 x4 (joints and weights), `ix` uint16 (so at most 65,535 points a part), `blink` and `breath` int16 x4 (value / 32767 x 0.04 m).
-- `skull` and `tilt`: the hand fit. See step 5.
+- `skull` and `tilt`: the hand fit. See step 5. `high`: 1 for a ponytail tied high on the head, which then never passes through the head or neck.
 
 Pictures: `name-body_color`, `name-head_color` (2048), `name-body_normal`, `name-head_normal` (1024), `name-body_rough`, `name-head_rough` (512), `name-opacity_color` (1024, with alpha), all `.webp`.
 
@@ -60,4 +60,4 @@ Shapes that find faults fastest: `stand`, `turnL`, `sideL`, `napeL`, `holdFront`
 
 ## More than two trainers
 
-`TRAINERS` in `public/js/app.js` lists them. The id (`woman`, `man`) names both the body files and the voice folder in `public/sound`, so a third trainer needs a separate voice field that reuses one of the two voices.
+`TRAINERS` in `public/js/app.js` lists them. The id (`woman`, `man`) names both the body files and the voice folder in `public/sound`, so a trainer without recordings of their own borrows a voice: `VOICE` in `public/js/sound.js`.

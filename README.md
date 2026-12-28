@@ -33,6 +33,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 ## Credits and licences
 
 - Trainers: built from the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `public/people/LICENSE.txt`). Woman: Sports_Female_02, with legs and feet from Sports_Female_01, dyed as leggings. Man: Male_Adult_10, with a shirt and arms from Male_Adult_09 and feet from Sports_Male_01. Colours, faces and clothes changed
+- Emi, the third trainer: made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
 

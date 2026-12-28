@@ -3,7 +3,7 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = '6fb28ef7';
+const STAMP = 'a239a0e5';
 export async function loadBody(name) {
   const L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${name}-${f}.webp?${STAMP}`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
   const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([fetch(`people/${name}.body?${STAMP}`).then(r => r.arrayBuffer()), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
@@ -24,5 +24,5 @@ export async function loadBody(name) {
   const deep = (part, y0, y1, x, way, from) => { const a = parts[part].geometry.attributes.position.array; let m = 0; for (let i = 0; i < a.length; i += 3) if (a[i + 1] > y0 && a[i + 1] < y1 && Math.abs(a[i]) < x) m = Math.max(m, (a[i + 2] - from) * way); return m; }, hip = rest.pelvis, knee = rest['lowerleg01.L'], thigh = rest['upperleg01.L'];
   const fit = { back: deep('body', hip.y - .12, hip.y + .06, .16, -1, hip.z), kneel: deep('body', knee.y - .05, knee.y + .04, .2, 1, knee.z) * .9 + thigh.distanceTo(knee) - (thigh.z - hip.z) * -1 };
   const morph = (k, v) => { for (const o of Object.values(parts)) if (k in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[k]] = v; };
-  return { group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, tilt: head.tilt, fit };
+  return { group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, tilt: head.tilt, high: head.high, fit };
 }
