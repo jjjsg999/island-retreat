@@ -2,9 +2,11 @@
 // Every joint rests without a turn of its own, so a joint's turn is simply how far that part has turned since the resting pose.
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
+// Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
+const STAMP = '6fb28ef7';
 export async function loadBody(name) {
-  const L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${name}-${f}.webp`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
-  const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([fetch(`people/${name}.body`).then(r => r.arrayBuffer()), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
+  const L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${name}-${f}.webp?${STAMP}`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+  const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([fetch(`people/${name}.body?${STAMP}`).then(r => r.arrayBuffer()), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
   const n = new DataView(buf).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = 8 + n, arr = ([o, c, t]) => new K[t](buf, base + o, c), bones = {}, rest = {}, parent = {}, list = [], parts = {};
   for (const [b, p, j] of head.bones) { const o = new T.Bone(); o.name = b; rest[b] = new T.Vector3(...j); parent[b] = p; bones[b] = o; list.push(o); if (p) { bones[p].add(o); o.position.copy(rest[b]).sub(rest[p]); } else o.position.copy(rest[b]); }
   const group = new T.Group(); group.add(bones.pelvis); group.updateMatrixWorld(true); const skel = new T.Skeleton(list);

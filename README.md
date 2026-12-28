@@ -22,7 +22,7 @@ The trainer works as a mirror: "your right" is the right-hand side of the screen
 
 Everything in `public/people`, `public/room` and `public/sound` comes from the scripts in `tools/`. They were run in Claude's workspace, so some paths in them point there.
 
-- `tools/people`: the trainers, put together from people in the Microsoft Rocketbox library. `tex.py` unpacks the pictures, then `cast.py` picks the pieces, clothes, colours and smiles.
+- `tools/people`: the trainers, put together from people in the Microsoft Rocketbox library. `tex.py` unpacks the pictures, then `cast.py` picks the pieces, clothes, colours and smiles. `stamp.mjs` must run after any change in `public/people`, or browsers mix old files with new ones.
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures.
 - `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), and the music, stream and bell (`music.py`).
 
