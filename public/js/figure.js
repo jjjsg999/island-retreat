@@ -46,7 +46,9 @@ export function figure(b) {
     side[s] = { hg, fing, sg, a, f, La: a.length(), Lf: f.length(), an0: a.clone().cross(f).normalize(), fd, palm, th, sh, Lt: th.length(), Ls: sh.length(), toe, kn0: th.clone().cross(toe.clone().negate()).normalize(), sole: an.y, out0: Math.atan2(toe.x * sg, toe.z) / D };
   }
   // Which way a positive turn about each hand axis goes is worked out once, by trying it.
-  for (const q of Object.values(side)) { q.latSign = q.fd.clone().applyQuaternion(about(q.palm, -10)).dot(q.hg) < 0 ? 1 : -1; if (q.fd.clone().applyQuaternion(about(q.hg, -10)).dot(q.palm) < 0) q.hg = q.hg.clone().negate(), q.curlFlip = true; }
+  for (const q of Object.values(side)) { q.latSign = q.fd.clone().applyQuaternion(about(q.palm, -10)).dot(q.hg) < 0 ? 1 : -1; if (q.fd.clone().applyQuaternion(about(q.hg, -10)).dot(q.palm) < 0) q.hg = q.hg.clone().negate(), q.curlFlip = true;
+    // some hands need a few degrees more for the palm to lie flat: palms together, then palm on the head or the floor
+    q.lie = (b.tilt || [0, 0]).map(a => [q.fd.clone().applyQuaternion(about(q.hg, a)), q.palm.clone().applyQuaternion(about(q.hg, a))]); }
   const info = { H, side, G, P: P0, palm: { L: V(), R: V() }, o: STAND };
   // two bones from A towards B, bending away from the pole
   const two = (A, B, l1, l2, pole) => { const d = B.clone().sub(A), L = clamp(d.length(), abs(l1 - l2) + .001, (l1 + l2) * .9995); d.normalize(); const c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), M = A.clone().addScaledVector(d, l1 * c).addScaledVector(p, l1 * Math.sqrt(1 - c * c)); const e = A.clone().addScaledVector(d, L); return { M, e, d1: M.clone().sub(A).normalize(), d2: e.clone().sub(M).normalize(), n: d.clone().cross(p.clone().negate()).normalize() }; };
@@ -70,7 +72,7 @@ export function figure(b) {
     const q = side[s], g = q.sg, on = o[s + 'to'], M = (x, y, z) => V(x * g, y, z).applyQuaternion(qc); let up = o[s + 'up'] + br * 1.2, fwd = o[s + 'fwd'], up2 = up, spot, pn2, fd2, el2;
     if (on > 0) { // where the wrist has to be for the palm to lie on its place
       const fr = o[s + 'fr'], fq = fr > 1.5 ? face : fr > .5 ? G.head : qc, W = n => V(o[s + n + 'x'] * g, o[s + n + 'y'], o[s + n + 'z']).applyQuaternion(fq), base = fr > 1.5 ? V() : fr > .5 ? P0.head : P0.neck01; pn2 = W('n').normalize(); fd2 = W('f').normalize(); el2 = W('e').normalize();
-      spot = base.clone().add(W('t').multiplyScalar(H)).addScaledVector(fd2, -.052 * H).addScaledVector(pn2, -.013 * H); const l = spot.clone().sub(placeOf('upperarm01.' + s, qc, placeOf('shoulder01.' + s, qc, placeOf('clavicle.' + s, qc, P0.spine01)))).applyQuaternion(qc.clone().invert()).normalize(); up2 = lerp(up, acos(clamp(-l.y, -1, 1)) / D, on); fwd = lerp(fwd, clamp(Math.atan2(l.z, max(.15, l.x * g)) / D, -40, 95), on);
+      const u = V(o[s + 'tx'] * g, o[s + 'ty'], o[s + 'tz']), z = b.skull; if (z && fr > .5 && fr <= 1.5) u.set(u.x * z[0] + z[3], u.y * z[1] + z[4], u.z * z[2] + z[5]); spot = base.clone().add(u.applyQuaternion(fq).multiplyScalar(H)).addScaledVector(fd2, -.052 * H).addScaledVector(pn2, -.013 * H); const l = spot.clone().sub(placeOf('upperarm01.' + s, qc, placeOf('shoulder01.' + s, qc, placeOf('clavicle.' + s, qc, P0.spine01)))).applyQuaternion(qc.clone().invert()).normalize(); up2 = lerp(up, acos(clamp(-l.y, -1, 1)) / D, on); fwd = lerp(fwd, clamp(Math.atan2(l.z, max(.15, l.x * g)) / D, -40, 95), on);
     }
     const high = S(35, 175, lerp(up2, lerp(25, 165, S(-.06, .27, o.my)), o.meet));
     // the shoulder blade lifts as the arm goes up, and comes forward as it reaches in front
@@ -88,8 +90,8 @@ export function figure(b) {
     }
     put('upperarm01.' + s, half); put('upperarm02.' + s, u); const fo = turn(r.d2, r.n, q.f, q.an0);
     // the hand carries on from the forearm, or lies flat against the other hand
-    let ha = Q().setFromAxisAngle(r.d2, o[s + 'palm'] * g * D).multiply(fo); if (o.meet > 0) { const e = o.point * D, fd = M(-.02, sin(e), cos(e)), pn = M(-1, 0, 0); ha.slerp(turn(fd, pn, q.fd, q.palm), S(.35, 1, o.meet)); }
-    if (on > 0) ha.slerp(turn(fd2, pn2, q.fd, q.palm), S(.3, 1, on)); info.palm[s].copy(r.e).add(q.fd.clone().multiplyScalar(.052 * H).addScaledVector(q.palm, .013 * H).applyQuaternion(ha));
+    let ha = Q().setFromAxisAngle(r.d2, o[s + 'palm'] * g * D).multiply(fo); if (o.meet > 0) { const e = o.point * D, fd = M(-.02, sin(e), cos(e)), pn = M(-1, 0, 0); ha.slerp(turn(fd, pn, ...q.lie[0]), S(.35, 1, o.meet)); }
+    if (on > 0) ha.slerp(turn(fd2, pn2, ...q.lie[1]), S(.3, 1, on)); info.palm[s].copy(r.e).add(q.fd.clone().multiplyScalar(.052 * H).addScaledVector(q.palm, .013 * H).applyQuaternion(ha));
     const tw = twistOf(fo.clone().invert().multiply(ha), q.f.clone().normalize()); put('lowerarm01.' + s, fo.clone().multiply(Q().slerp(tw, .15))); put('lowerarm02.' + s, fo.clone().multiply(Q().slerp(tw, .6))); put('wrist.' + s, ha);
     const close = on * (o[s + 'fr'] < 1.5 ? 1 - o.bh : 0), flat = S(.5, 1, o.meet), snug = max(flat, S(.3, 1, close)), cu = lerp(lerp(o.curl, 9, close), 0, flat); for (let i = 1; i <= 5; i++) {
       const F = q.fing[i]; let sum = 0;

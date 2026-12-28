@@ -22,7 +22,7 @@ The trainer works as a mirror: "your right" is the right-hand side of the screen
 
 Everything in `public/people`, `public/room` and `public/sound` comes from the scripts in `tools/`. They were run in Claude's workspace, so some paths in them point there.
 
-- `tools/people`: the trainers. `styles.py` has their colours, clothes and hair; `run.py` builds both.
+- `tools/people`: the trainers, put together from people in the Microsoft Rocketbox library. `tex.py` unpacks the pictures, then `cast.py` picks the pieces, clothes, colours and smiles.
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures.
 - `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), and the music, stream and bell (`music.py`).
 
@@ -32,7 +32,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 
 ## Credits and licences
 
-- Bodies: MakeHuman and MPFB base mesh, shapes and joints (CC0)
+- Trainers: built from the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `public/people/LICENSE.txt`). Woman: Sports_Female_02, with feet from Sports_Female_01. Man: Male_Adult_10, with a shirt and arms from Male_Adult_09 and feet from Sports_Male_01. Colours, faces and clothes changed
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
 
