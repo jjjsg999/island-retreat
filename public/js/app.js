@@ -29,7 +29,7 @@ function menu() {
 }
 // The first page asks what the visit is for. The four poses are one step further in.
 function list(on, focus = true) { $('goals').hidden = $('soon').hidden = on; $('poses').hidden = $('all').hidden = $('back').hidden = !on; lead(on ? 'Choose a pose, or take all four.' : LEAD); if (focus) (on ? $('poses') : $('goals')).querySelector('button').focus({ preventScroll: true }); }
-let near = '', dipped = false; const place = () => { const home = document.body.dataset.page !== 'play'; document.body.dataset.view = home ? '' : near; room.look(...(home ? tall() ? [0, -.36, 1] : [-.34, 0, 1] : near === 'mat' ? tall() ? [0, -.55, 1.2] : [0, -1, 1.95] : near ? tall() ? [0, .10, 1.8] : [0, .64, 2.15] : tall() ? [0, -.10, 1] : [0, 0, 1])); };
+let near = '', dipped = false; const place = () => { const home = document.body.dataset.page !== 'play'; document.body.dataset.view = home ? '' : near; room.look(...(home ? tall() ? [0, -.36, 1] : [-.34, 0, 1] : near === 'mat' ? tall() ? [0, -.55, 1.04] : [0, -1, Math.max(1, 1.95 * Math.min(1, innerWidth / innerHeight / 1.66))] : near ? tall() ? [0, .10, 1.8] : [0, .64, 2.15] : tall() ? [0, -.10, 1] : [0, 0, 1])); };
 function home() { near = ''; lift(); page('home'); $('home').hidden = false; $('play').hidden = true; paused = false; sound.pause(false); sound.hush(); body.stop(); place(); sleepOk(); }
 /* ---- an ache: how it is today, what the course holds, and where it comes from ---- */
 const CARE = {
