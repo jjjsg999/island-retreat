@@ -6,7 +6,8 @@ hx=lambda h: np.array([int(h[i:i+2],16) for i in(0,2,4)],float)
 F02='Professions/Sports_Female_02'; F01='Professions/Sports_Female_01'; M10='Adults/Male_Adult_10'; M09='Adults/Male_Adult_09'; M01='Professions/Sports_Male_01'
 # each piece: whose, which faces (kind of picture, uv box low, uv box high, place low, place high), and the first letter of its pictures
 wfoot=lambda k,a,b,c,d:k=='body' and a[1]>.71 and b[1]<1 and d[2]<.13 and (a[0]>.14 and b[0]<.86); mfoot=lambda k,a,b,c,d:k=='body' and d[2]<.15 and b[1]<.28
-CAST={'woman':dict(H=1.655,pieces=[(F02,'f013',lambda k,a,b,c,d:k!='body' or not(wfoot(k,a,b,c,d) or (b[1]<.11 and c[0]>.48))),(F01,'f021',wfoot)],
+F09='Adults/Female_Adult_09'; LEGS=os.environ.get('LEGS','leggings'); wleg=lambda k,a,b,c,d:k=='body' and b[1]<.46 and (b[0]<.31 or a[0]>.69)
+CAST={'woman':dict(H=1.655,pieces=[(F02,'f013',lambda k,a,b,c,d:k!='body' or not(wfoot(k,a,b,c,d) or (b[1]<.11 and c[0]>.48) or wleg(k,a,b,c,d))),(F01,'f021',wfoot),(F01,'f021',lambda k,a,b,c,d:wleg(k,a,b,c,d) and b[1]>.4) if LEGS=='leggings' else (F09,'f009',lambda k,a,b,c,d:wleg(k,a,b,c,d) and b[1]>.4)],
   face=dict(AK_44_MouthSmileLeft=.6,AK_45_MouthSmileRight=.6,AK_28_MouthDimpleLeft=.4,AK_29_MouthDimpleRight=.4,AK_36_MouthPressLeft=.4,AK_37_MouthPressRight=.4,AK_07_CheekSquintLeft=.2,AK_08_CheekSquintRight=.2,AK_03_BrowInnerUp=.08),skin='DEA988',hem=.035),
  'man':dict(H=1.76,pieces=[(M10,'m024',lambda k,a,b,c,d:k!='body' or (a[1]>.56 and (b[0]<.29 or a[0]>.71))),(M09,'m017',lambda k,a,b,c,d:k=='body' and (a[1]>.43 and b[1]<.57 or .1<a[1]<.2 and b[1]>.9 or b[1]<.43 and d[2]>.5)),(M01,'m021',mfoot)],
   face=dict(AK_44_MouthSmileLeft=.6,AK_45_MouthSmileRight=.6,AK_28_MouthDimpleLeft=.4,AK_29_MouthDimpleRight=.4,AK_36_MouthPressLeft=.4,AK_37_MouthPressRight=.4,AK_07_CheekSquintLeft=.2,AK_08_CheekSquintRight=.2,AK_03_BrowInnerUp=.22,AK_04_BrowOuterUpLeft=.08,AK_05_BrowOuterUpRight=.08),skin='D29B78',hem=.05)}[name]
@@ -39,9 +40,13 @@ for p in PC[1:]:
     for i,g in enumerate(p['G']): w[:,G.index(g)]+=p['W'][:,i]
     p['W']=w
 off=np.cumsum([0]+[len(p['P']) for p in PC]); P=np.concatenate([p['P'] for p in PC]); N=np.concatenate([p['N'] for p in PC]); BL=np.concatenate([p['B'] for p in PC]); W0=np.concatenate([p['W'] for p in PC]); TV=np.concatenate([p['tv']+o for p,o in zip(PC,off)]); UVT=np.concatenate([p['uv'] for p in PC]); KD=np.concatenate([p['kind'] for p in PC]); SRC=np.concatenate([np.full(len(p['tv']),i) for i,p in enumerate(PC)])
-feet=off[-2]; top=P[:,1].max(); floor=P[feet:,1].min(); sc=CAST['H']/(top-floor); org=np.array([0,floor,(b0['L Foot'][2]+b0['R Foot'][2])/2-.025/sc]); P=(P-org)*sc; BL=BL*sc; b={k:(v-org)*sc for k,v in b0.items()}; S=lambda a,c,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(c-a),0,1))
+fi=[i for i,(_,c,_k) in enumerate(CAST['pieces']) if c in('f021','m021')][0]; top=P[:,1].max(); floor=P[off[fi]:off[fi+1],1].min(); sc=CAST['H']/(top-floor); org=np.array([0,floor,(b0['L Foot'][2]+b0['R Foot'][2])/2-.025/sc]); P=(P-org)*sc; BL=BL*sc; b={k:(v-org)*sc for k,v in b0.items()}; S=lambda a,c,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(c-a),0,1))
 # trousers end at the ankle, so the bare feet show
-tr=np.zeros(len(P),bool); lo=np.unique(TV[(SRC==0)&(KD=='body')]); tr[lo]=P[lo,1]<.5; P[tr,1]+=CAST['hem']*(1-S(.03,.42,P[tr,1]))
+li=2 if name=='woman' else 0; tr=np.zeros(len(P),bool); lo=np.unique(TV[(SRC==li)&(KD=='body')]); tr[lo]=P[lo,1]<.5
+if name=='woman' and LEGS=='leggings': 
+    # cloth has a thickness, and the waistband goes in under the top
+    lo=lo[np.isin(lo,TV[SRC==2])]; P[lo]+=N[lo]*(.0035-.0145*S(.868,.900,P[lo,1]))[:,None]; CAST['hem']=.012; cut=(SRC==2)&(P[TV][:,:,1].min(1)>.945); TV,UVT,KD,SRC=TV[~cut],UVT[~cut],KD[~cut],SRC[~cut]
+P[tr,1]+=CAST['hem']*(1-S(.03,.42,P[tr,1]))
 if name=='man':
     from collections import Counter
     from scipy.spatial import cKDTree
@@ -58,6 +63,7 @@ for s in 'LR':
     for i in range(5):
         for j,q in enumerate(('','1','2')): add(f'finger{i+1}-{j+1}.{s}',f'finger{i+1}-{j}.{s}' if j else 'wrist.'+s,k(f'Finger{i}{q}'))
     add('upperleg01.'+s,'pelvis',k('Thigh')); add('upperleg02.'+s,'upperleg01.'+s,mix(k('Thigh'),k('Calf'),.22)); add('lowerleg01.'+s,'upperleg02.'+s,k('Calf')); add('lowerleg02.'+s,'lowerleg01.'+s,mix(k('Calf'),k('Foot'),.5)); add('foot.'+s,'lowerleg02.'+s,k('Foot')); add('toes.'+s,'foot.'+s,k('Toe0')); add('eye.'+s,'head',b[s+'Eye'])
+if name=='woman': add('tail','head',[0,1.462,-.072])  # the ponytail swings on its own
 IX={n:i for i,n in enumerate(names)}; W=np.zeros((len(P),len(names)))
 def along(a,c): d=c-a; return ((P-a)@d)/(d@d)
 def give(w,*to):
@@ -83,6 +89,8 @@ for i,g in enumerate(G):
         elif q=='Toe0': give(w,('toes.'+s,1))
         else: give(w,('head',1))
     else: give(w,('head',1))
+if name=='woman':
+    op=np.unique(TV[KD=='opacity']); hd=(KD=='head')&(UVT[:,:,0].min(1)>.55)&(UVT[:,:,1].max(1)<.31); core=np.unique(TV[hd]); print('tail core',len(core),P[core].min(0).round(3),P[core].max(0).round(3)); tl=np.concatenate([op[(P[op,1]<1.47)&(P[op,2]<-.02)],core[(P[core,1]<1.49)&(P[core,2]<-.03)],(lambda h:h[(P[h,1]<1.47)&(P[h,2]<-.054)])(np.unique(TV[KD=='head']))]); tl=np.unique(tl); f=1-S(1.445,1.478,P[tl,1]); W[tl]*=(1-f)[:,None]; W[tl,IX['tail']]+=f
 ch=J['spine02']+np.array([0,.06,.09]); be=J['spine04']+np.array([0,.03,.09]); BR=N*(.0075*np.exp(-(((P-ch)/np.array([.13,.10,.12]))**2).sum(1))+.0085*np.exp(-(((P-be)/np.array([.11,.085,.10]))**2).sum(1)))[:,None]
 # ---- pictures ----
 Z=2048; rd=lambda c,k:cv2.imread(f'{TX}{c}_{k}.png',cv2.IMREAD_UNCHANGED)
@@ -119,7 +127,12 @@ alls=np.ones((Z,Z),bool)
 if name=='man':
     ft=reg[2]>0; arms=(reg[1]>0)&~shirt; C=tone(C,ft); C=tone(C,arms); C=dye(C,shirt,'3F5474',1.0)
 else:
-    ft=(reg[1]>0)&~(raw[0]>0); C=tone(C,ft); C=tone(C,(reg[0]>0)&~ft&~shirt); C=dye(C,shirt,'D8D0C2',.85)
+    # leggings: soft shading from the body, a fine weave, and no skin detail
+    lg=area(body&(SRC==2),6)>0
+    if LEGS=='leggings':
+        g=cv2.GaussianBlur(cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32),(0,0),22); md=np.median(g[lg]); rng=np.random.default_rng(5); w_=rng.normal(size=(Z,Z)).astype(np.float32); w_=cv2.GaussianBlur(w_,(0,0),.9); w_/=w_.std(); w2=cv2.GaussianBlur(rng.normal(size=(Z,Z)).astype(np.float32),(0,0),14); w2/=w2.std()
+        k=np.clip((g/md)**.55*(1+.05*w_+.035*w2),0,2)[...,None]; col=np.clip(enc(lin(hx('3A3D45')/255)[::-1]*k)*255,0,255); q=cv2.GaussianBlur(lg.astype(np.float32),(0,0),1.2)[...,None]; C=(C*(1-q)+col*q).astype(np.uint8); NM=(NM[...,:3]*(1-q)+cv2.GaussianBlur(NM[...,:3],(0,0),9).astype(float)*q).astype(np.uint8)
+    ft=(reg[1]>0)&~(raw[0]>0)&~lg; C=tone(C,ft); C=tone(C,(reg[0]>0)&~ft&~shirt&~lg); C=dye(C,shirt,'D8D0C2',.85)
 face=(np.arange(Z)[:,None]<.80*Z)&alls; yf=np.arange(Z)[:,None]/Z; xf=np.arange(Z)[None]/Z; HC=tone(HC,face,14,1.,(yf>.2)&(yf<.5)&(xf>.36)&(xf<.64))
 xx0,yy0=np.meshgrid(np.arange(Z)/Z,np.arange(Z)/Z)
 if name=='woman':  # the skin at the neckline takes the colour of the chest above it

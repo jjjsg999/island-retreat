@@ -9,6 +9,28 @@ const grip = { curl: 58, bf: 1 }, hinge = { face: 38, pp: 36, pz: -.075, py: -.0
 const outward = a => { const s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180), v = [[.106 + .183 * s - .013 * c, -.196, .016 + .183 * c + .013 * s], [-c, 0, s], [s, 0, c], [.04, -1, 0]]; return { curl: 58, bh: 1, ...reach('L', 0, ...v), ...reach('R', 0, ...v) }; };
 // The whole body leans at the wall as one straight line, so many degrees from upright.
 const lean = a => { const r = a * Math.PI / 180; return { face: WALL.turn, wall: 1, Lz: -.07, Rz: -.07, curl: 3, spread: 2, pp: a, pz: Math.sin(r) * .478 - .07, py: (Math.cos(r) - 1) * .478, hp: -a * .35, Lout: 4, Rout: 4, Lheel: a * .5, Rheel: a * .5, ...both([.132, .752, WALL.far], [0, 0, 1], [-.10, 1, 0], [.75, -.75, -.25]) }; };
+/* ---- on the mat, seen from the side: the trainer faces the right of the screen, and the words mean the trainer's own right and left ---- */
+const floor = (t, e = [.35, -.1, -1], f = [-.05, 0, 1]) => both(t, [0, -1, 0], f, e);
+const four = { low: 1, kneel: 1, prop: 1, face: 90, pp: 90, pz: -.055, hp: -6, Lx: .055, Rx: -.055, Lz: -.315, Rz: -.315, Ly: -.034, Ry: -.034, Lkp: -50, Rkp: -50, Lfp: 156, Rfp: 156, Lout: 0, Rout: 0, curl: -2, ...floor([.088, .011, .262]) };
+// Lying on the back, knees bent, feet flat.
+const back = { low: 1, lie: 1, face: 90, pp: -92, pz: .02, cp: -3, hp: 3, Lx: .06, Rx: -.06, Lz: .275, Rz: .275, Lkp: 88, Rkp: 88, Lout: 2, Rout: 2, curl: 0, ...floor([.155, .009, .02], [.6, .4, -.2], [.05, 0, 1]) };
+// A knee drawn in towards the chest: s is the leg. The hands hold the shin just below the knee.
+const drawn = s => ({ [s + 'x']: s === 'L' ? .058 : -.058, [s + 'z']: .012, [s + 'y']: .160, [s + 'kp']: 126, [s + 'fp']: 40 }), shin = (h, leg, y, x) => reach(h, leg === 'L' ? 4 : 5, [x, y, .031], [0, 0, -1], [-1, .12, 0], [1, .2, -.5]);
+// On one side, facing the room, propped on a forearm, with the knees bent behind. side is how far the hips are turned to that side.
+const onSide = { low: 1, curl: 2, Lx: -.314, Rx: -.335, Lz: -.25, Rz: -.25, Ly: -.022, Ry: .044, Lkn: -44, Rkn: 44, Lkp: -14, Rkp: -18, Lout: -140, Rout: 140, Lfs: -90, Rfs: 90, ...reach('L', 2, [.112, .011, .178], [0, -1, 0], [-.62, 0, .78], [0, -1, -.35]), ...reach('R', 3, [.094, .030, .012], [-1, 0, 0], [0, -.62, .78], [1, .25, -.35]) };
+const mat = {
+  four, back, backArch: { ...back, pp: -85, cp: -13, hp: 6 }, backFlat: { ...back, pp: -106, cp: 13, hp: 1, hy: .006 },
+  kneeL: { ...back, ...drawn('L'), ...shin('L', 'L', -.074, .026), ...shin('R', 'L', -.106, .004), curl: 34 }, kneeR: { ...back, ...drawn('R'), ...shin('R', 'R', -.074, .026), ...shin('L', 'R', -.106, .004), curl: 34 },
+  knees: { ...back, pp: -98, cp: 4, ...drawn('L'), ...drawn('R'), ...shin('L', 'L', -.080, .018), ...shin('R', 'R', -.080, .018), curl: 34 },
+  bridge: { ...back, pp: -113, cp: 0, hp: 22, hy: .088, pz: -.002 },
+  cat: { ...four, pp: 46, cp: 62, hp: 34, prt: 12, pz: -.050 }, cow: { ...four, pp: 113, cp: -45, hp: -28, prt: -8, pz: -.060 },
+  // the right arm reaches forward and the left leg back
+  bird: { ...four, ...reach('R', 2, [.100, .292, .660], [-1, 0, 0], [0, 0, 1], [.6, -.6, 0]), Lz: -.56, Ly: .232, Lkp: -88, Lfp: 84, hp: -10 },
+  child: { ...four, kneel: 0, prop: 0, hy: .138, pz: -.285, pp: 84, cp: 22, hp: 10, Lx: .07, Rx: -.07, Lkn: 12, Rkn: 12, Lkp: 6, Rkp: 6, ...floor([.090, .011, .326], [.7, .7, -.3]) },
+  sideDown: { ...onSide, hy: .100, px: -.072, pside: 80, cside: -29, hside: -4, Lkp: -4, Rkp: -9 }, sideUp: { ...onSide, hy: .160, px: -.100, pside: 67, cside: 0, hside: 0 },
+  // standing, hands on the back of the hips
+  hipsHeld: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3 }, backBend: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3, pp: -7, cp: -27, hp: -9, pz: .030 }
+};
 export const P = {
   stand: {},
   // ---- deep breathing: hands low at the belly, arms float up and out ----
@@ -46,10 +68,11 @@ export const P = {
   // ---- stretches and wall work for the shoulders ----
   crossL: { Lup: 86, Lfwd: 128, Lbend: 8, prt: 2, curl: 8, ...reach('R', 0, [-.036, -.050, .137], [0, -.05, -1], [-.80, .60, 0], [.62, -.78, .25]) },
   slideLow: { ...atWall, pz: .077, ...both([.092, .800, WALL.far - .023], [-1, 0, .1], [0, 1, .10], [.28, -1, -.05]) }, slideHigh: { ...atWall, pz: .110, py: -.004, pp: 2, hp: -7, ...both([.112, 1.045, WALL.far - .023], [-1, 0, .1], [.06, 1, .10], [.45, -1, .05]) },
+  ...mat,
   half: { face: 59 }, faceWall: { face: WALL.turn, wall: 1 }, pushOut: lean(10.5), pushIn: { ...lean(23.5), prt: -6 }, pushReach: { ...lean(8.5), prt: 17, cp: 7, hp: 3 }
 };
 // The same pose for the other side of the body.
-export const mirror = p => { const o = {}; for (const [k, v] of Object.entries(p)) { if (/^[LR]/.test(k)) o[(k[0] === 'L' ? 'R' : 'L') + k.slice(1)] = k.slice(1) === 'x' ? -v : v; else o[k] = ['px', 'pyaw', 'pside', 'cyaw', 'cside', 'hyaw', 'hside', 'face'].includes(k) ? -v : v; } return o; };
+export const mirror = p => { const o = {}; for (const [k, v] of Object.entries(p)) { if (/^[LR]/.test(k)) o[(k[0] === 'L' ? 'R' : 'L') + k.slice(1)] = k.slice(1) === 'x' ? -v : k.slice(1) === 'fr' && v > 3.5 ? 9 - v : v; else o[k] = ['px', 'pyaw', 'pside', 'cyaw', 'cside', 'hyaw', 'hside', 'face'].includes(k) ? -v : v; } return o; };
 // Shoulder rolls and arm circles go round without stopping: f gives the shape after so many seconds.
 export const roll = (way, per = 4) => t => { const a = t / per * 2 * Math.PI * way; return { shr: 9 - 9 * Math.cos(a), prt: 12 * Math.sin(a) * -1 }; };
 export const circle = (way, per = 3.4) => t => { const a = t / per * 2 * Math.PI * way, u = 88 + 17 * Math.cos(a), f = 4 + 17 * Math.sin(a); return { Lup: u, Rup: u, Lfwd: f, Rfwd: f, Lbend: 5, Rbend: 5, curl: 6 }; };

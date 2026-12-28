@@ -19,11 +19,20 @@ export const SRC = {
   wigan: ['Wrightington, Wigan and Leigh NHS', 'Mechanical neck pain', 'https://www.wwl.nhs.uk/pdfreader/accessiblePDF/cnv-wwl-68c110af53c122.32325944'],
   berks: ['Berkshire Healthcare NHS', 'Neck pain', 'https://www.berkshirehealthcare.nhs.uk/media/lobiivr4/bh1165o-neck-pain-v1-feb-2026.pdf'],
   aaos: ['American Academy of Orthopaedic Surgeons', 'Shoulder programme', 'https://www.orthoinfo.org/recovery/rotator-cuff-and-shoulder-conditioning-program'],
+  mayo: ['Mayo Clinic', 'Back exercises', 'https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/back-pain/art-20546859'],
+  mtw: ['Maidstone and Tunbridge Wells NHS', 'Lower back pain', 'https://www.mtw.nhs.uk/wp-content/uploads/2025/10/Management-of-Lower-Back-PainSTANDARD-PRINT-LEAFLET.pdf'],
+  spine: ['American Academy of Orthopaedic Surgeons', 'Spine programme', 'https://www.orthoinfo.org/recovery/spine-conditioning-program/'],
+  harvard: ['Harvard Health', 'Three moves for spine health', 'https://www.health.harvard.edu/mens-health/three-moves-for-better-spine-health'],
+  cleve: ['Cleveland Clinic', 'Stretches for low back pain', 'https://health.clevelandclinic.org/exercises-and-stretches-for-low-back-pain/'],
+  elback: ['East Lancashire Hospitals NHS', 'Back mobility', 'https://elht.nhs.uk/services/integrated-msk-pain-and-rheumatology-service/back-pain-general-mobility-exercises'],
   tubes: ['Elastic tube study, 2020', 'Office workers with neck and shoulder pain', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7110779'],
   hse: ['Irish health service', 'Sitting exercises', 'https://www.hse.ie/living-well/exercise/exercise-at-home/sitting-exercises/'],
   elht: ['East Lancashire Hospitals NHS', 'Shoulder pain', 'https://elht.nhs.uk/application/files/1917/3763/8686/RCRP_PDF.pdf'],
   north: ['Northern Health and Social Care Trust', 'Shoulder booklet', 'https://www.northerntrust.hscni.net/wp-content/uploads/2023/05/Shoulder-advice-and-exercise-booklet-NHSCT.pdf']
 };
+// On the mat: hold a shape for some seconds and come back, or lift, stay for two seconds, and lower. Seen from the side, right and left are the trainer's own.
+const keep = (p, s, text, back, x = {}, t = 1.9) => [{ p, t, d: t + s, hold: s, say: text, ...x }, { p: back, t, d: t + .3, say: '', ...x }], other = n => ({ ...mirror(P[n]), face: P[n].face });
+const lifts = (n, a, b, cues) => Array.from({ length: n }, (_, i) => i + 1).flatMap(i => [{ p: b, t: 1.8, d: 3.8, say: cues[i]?.[0] || '', rep: [i, n] }, { p: a, t: 2, d: 2.5, say: cues[i]?.[1] || '', rep: [i, n] }]);
 const near = { close: 1 }, side = { face: 64 }, sideTuck = { ...P.tuck, face: 64 }, quarter = { face: 38 }, ready = { ...P.rowLow, pp: 0, pz: 0, py: 0, cp: 0, hp: 0, Lup: 10, Rup: 10 };
 /* ---- exercises that more than one course uses ---- */
 const turns = first => ({ name: 'Neck turns', how: '3 each side, 5 seconds', src: ['kings'], steps: [
@@ -92,6 +101,43 @@ export const COURSES = {
         ...hold(M('holdSide'), 6, 'Left hand. Press to your left.', P.stand, { ...near, rep: [1, 2] }), ...hold(M('holdSide'), 6, 'Last one.', P.stand, { ...near, rep: [2, 2] })] },
       row(10, [say('Now some light strength work for your shoulders.', P.stand), say('Pick up your band, or your two bottles. Take your time.', P.stand, { pause: 6 })]), raise(10), nape,
       { name: 'Slow breathing', how: '2 breaths', src: ['breath'], steps: [...breathe([['Breathe in.', 'And breathe out.'], ['One last breath in.', 'And let it all go.']]), thanks('Well done. Two or three times a week is plenty. Thank you for practising with me.'), ...bow] }]
+  },
+  back: {
+    name: 'Lower back pain', short: 'My lower back', good: 'Gentle movement on a mat, then strength.', needs: 'A mat or a carpet, and space to lie down.',
+    blocks: [
+      { name: 'Slow breathing', how: '4 breaths', src: ['breath'], steps: [
+        say('Welcome. This course is for a sore, stiff lower back.', P.stand, { pause: .8 }), say('Mild discomfort is normal. Stop if the pain gets sharper, or runs down your leg.', P.stand, { pause: .8 }),
+        say('You will need a mat, and space to lie down. My voice will guide you, so there is no need to watch the screen.', P.stand, { pause: 1.5 }),
+        say('Lie on your back, with your knees bent and your feet flat on the floor.', P.back, { pause: 6 }), say('Rest your arms by your sides, and follow your breath.', P.back, { pause: .6 }),
+        ...[['Breathe in.', 'And breathe out.'], ['', 'Let your jaw soften.'], ['', 'Let the floor hold you.'], ['', '']].flatMap(([a, b]) => [inn(a, { p: P.back }), out(b, { p: P.back })])] },
+      { name: 'Pelvic tilts', how: '10 holds of 3 seconds', src: ['mtw', 'mayo'], steps: [
+        say('Now small tilts of your hips.', P.back), ...['Gently flatten your lower back into the floor, and hold.', 'Let go in between, and press down again.', 'It is a small, slow movement.', 'And press.', 'Halfway there.', 'Keep your shoulders soft.', 'And press.', 'Keep breathing.', 'Two more.', 'Last one.'].flatMap((t, i) => keep(P.backFlat, 3, t, P.back, { rep: [i + 1, 10] }))] },
+      { name: 'Knees to chest', how: '2 each leg, then 2 with both, 5 seconds', src: ['mayo', 'mtw'], steps: [
+        say('Next, a stretch for your lower back.', P.back), ...keep(P.kneeR, 5, 'Draw your right knee towards your chest, and hold it with both hands.', P.back, { rep: [1, 2] }, 2.7), ...keep(P.kneeL, 5, 'Now your left knee.', P.back, { rep: [1, 2] }, 2.7),
+        ...keep(P.kneeR, 5, 'Right knee again. Only as far as feels good.', P.back, { rep: [2, 2] }, 2.7), ...keep(P.kneeL, 5, 'And your left knee.', P.back, { rep: [2, 2] }, 2.7),
+        ...keep(P.knees, 5, 'Now both knees together, one hand on each.', P.back, { rep: [1, 2] }, 2.7), ...keep(P.knees, 5, 'Once more, both knees.', P.back, { rep: [2, 2] }, 2.7)] },
+      { name: 'Bridge', how: '2 sets of 10', src: ['mayo', 'mtw'], steps: [
+        say('Now the bridge, for the big muscles behind your hips.', P.back),
+        ...lifts(10, P.back, P.bridge, { 1: ['Squeeze your bottom, and lift your hips.', 'And slowly lower.'], 2: ['Lift.', ''], 3: ['Make one long line, from your shoulders to your knees.', ''], 5: ['Push down through your heels.', ''], 7: ['Keep your neck relaxed.', ''], 9: ['Two more.', ''], 10: ['Last one.', 'And lower.'] }),
+        rest('Rest for a moment. Let your back settle.', P.back), say('Second set.', P.back),
+        ...lifts(10, P.back, P.bridge, { 1: ['And lift.', 'Slowly lower.'], 4: ['Breathe out as you lift.', ''], 7: ['Slow and smooth.', ''], 9: ['Two more.', ''], 10: ['Last one.', 'And lower.'] })] },
+      { name: 'Cat and cow', how: '5 slow rounds', src: ['mayo', 'cleve'], steps: [
+        say('Now roll onto your side, and come up onto your hands and knees. Take your time.', P.four, { pause: 6 }), say('Hands under your shoulders, and knees under your hips. If your knees are sore, fold the mat double.', P.four, { pause: 1 }),
+        ...[['Breathe out, and round your back up towards the ceiling.', 'Breathe in, let your belly sink, and lift your head.'], ['And round.', 'And sink.'], ['', ''], ['Move only as far as feels good.', ''], ['Last time. And round.', 'And sink.']].flatMap(([a, b]) => [out(a, { p: P.cat, t: 3.4, d: 4.4 }), inn(b, { p: P.cow, t: 3.4, d: 4.4 })]), { p: P.four, t: 2.2, d: 2.6, say: '' }] },
+      { name: 'Bird dog', how: '5 each side, 5 seconds', src: ['spine', 'harvard'], steps: [
+        say('Stay on your hands and knees, and tighten your tummy a little.', P.four), ...['Reach your right arm forward and your left leg back. Hold, with your hips level.', 'Now your left arm and your right leg.', 'Right arm, left leg.', 'And the other side.', 'If it is too much, keep your hand down and move only the leg.', 'Other side.', 'Keep looking down at the floor.', 'And the other side.', 'Last one on this side.', 'And the last one.'].flatMap((t, i) => keep(i % 2 ? other('bird') : P.bird, 5, t, P.four, { rep: [1 + (i >> 1), 5] }, 2.3))] },
+      { name: 'Side plank from the knees', how: '3 each side, 8 seconds', src: ['harvard', 'spine'], steps: [
+        say('Now lie on your right side, with your knees bent behind you. Prop yourself up on your forearm, with your elbow under your shoulder.', P.sideDown, { pause: 5 }),
+        ...keep(P.sideUp, 8, 'Lift your hips, until you are straight from your head to your knees.', P.sideDown, { rep: [1, 3] }), ...keep(P.sideUp, 8, 'And lift again. Keep breathing.', P.sideDown, { rep: [2, 3] }), ...keep(P.sideUp, 8, 'Last one on this side.', P.sideDown, { rep: [3, 3] }),
+        say('Turn over, and lie on your left side. Elbow under your shoulder, knees bent.', M('sideDown'), { pause: 5 }),
+        ...keep(M('sideUp'), 8, 'Lift your hips.', M('sideDown'), { rep: [1, 3] }), ...keep(M('sideUp'), 8, 'And again. One long line.', M('sideDown'), { rep: [2, 3] }), ...keep(M('sideUp'), 8, 'Last one.', M('sideDown'), { rep: [3, 3] })] },
+      { name: "Child's pose", how: '30 seconds', src: ['cleve', 'mtw'], steps: [
+        say('Good work. Come back to your hands and knees.', P.four, { pause: 4 }), { p: P.child, t: 3.2, d: 33.2, hold: 30, say: 'Sit your hips back towards your heels, reach your arms forward, and rest.' }, { p: P.four, t: 3, d: 3.4, say: 'Slowly come back up.' }] },
+      { name: 'Standing back bends', how: '6 slow bends', src: ['elback'], steps: [
+        say('Now stand up, in your own time. Hold on to a chair if you like.', { face: 48 }, { pause: 7 }), say('Put your hands on the back of your hips.', P.hipsHeld, { t: 2.2 }),
+        ...Array.from({ length: 6 }, (_, i) => i + 1).flatMap(i => [{ p: P.backBend, t: 2.2, d: 3.2, rep: [i, 6], say: { 1: 'Bend gently backwards, as far as feels good.', 2: 'And back.', 4: 'Let your hips come forward.', 5: 'Two more.', 6: 'Last one.' }[i] || '' }, { p: P.hipsHeld, t: 2, d: 2.4, rep: [i, 6], say: i === 1 ? 'And come up.' : '' }]),
+        say('Let your arms rest, and turn to the front.', P.stand, { t: 2.4 })] },
+      { name: 'Slow breathing', how: '2 breaths', src: ['breath'], steps: [...breathe([['Breathe in.', 'And breathe out.'], ['One last breath in.', 'And let it all go.']]), thanks('Well done. Three times a week is a good rhythm. Thank you for practising with me.'), ...bow] }]
   },
   shoulder: {
     name: 'Shoulder pain', short: 'My shoulders', good: 'Looser first, then stronger.', needs: 'A clear piece of wall, and one light resistance band or two small bottles of water.',

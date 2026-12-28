@@ -18,6 +18,9 @@ export async function loadBody(name) {
     const names = ['blink', 'breath'].filter(x => d[x]); g.morphTargetsRelative = true; g.morphAttributes.position = names.map(x => { const a = arr(d[x]), f = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) f[i * 3 + j] = a[i * 4 + j] / 32767 * .04; const t = new T.BufferAttribute(f, 3); t.name = x; return t; });
     const o = new T.SkinnedMesh(g, mats[k]); o.bind(skel, new T.Matrix4()); group.add(o); o.morphTargetDictionary = Object.fromEntries(names.map((x, i) => [x, i])); o.morphTargetInfluences = names.map(() => 0); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; parts[k] = o;
   }
+  // How thick this body is where it meets the mat: from the hip joint back to the seat, and the height of the hips above knees that stand on the mat.
+  const deep = (part, y0, y1, x, way, from) => { const a = parts[part].geometry.attributes.position.array; let m = 0; for (let i = 0; i < a.length; i += 3) if (a[i + 1] > y0 && a[i + 1] < y1 && Math.abs(a[i]) < x) m = Math.max(m, (a[i + 2] - from) * way); return m; }, hip = rest.pelvis, knee = rest['lowerleg01.L'], thigh = rest['upperleg01.L'];
+  const fit = { back: deep('body', hip.y - .12, hip.y + .06, .16, -1, hip.z), kneel: deep('body', knee.y - .05, knee.y + .04, .2, 1, knee.z) * .9 + thigh.distanceTo(knee) - (thigh.z - hip.z) * -1 };
   const morph = (k, v) => { for (const o of Object.values(parts)) if (k in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[k]] = v; };
-  return { group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, tilt: head.tilt };
+  return { group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, tilt: head.tilt, fit };
 }

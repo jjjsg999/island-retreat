@@ -8,7 +8,7 @@ const frame = (d, n) => { const a = d.clone().normalize(), b = n.clone().addScal
 const turn = (d, n, d0, n0) => frame(d, n).multiply(frame(d0, n0).invert()), euler = (p, y, r) => Q().setFromEuler(new T.Euler(p * D, y * D, -r * D, 'YXZ')), about = (axis, deg) => Q().setFromAxisAngle(axis, deg * D);
 // How much of a turn is about one axis.
 const twistOf = (q, a) => { const d = q.x * a.x + q.y * a.y + q.z * a.z, t = new T.Quaternion(a.x * d, a.y * d, a.z * d, q.w); return t.lengthSq() < 1e-9 ? Q() : t.normalize(); };
-// to: the palm goes to a place instead. fr says what the place is measured from: 0 the base of the neck, 1 the head, 2 the floor between the feet.
+// to: the palm goes to a place instead. fr says what the place is measured from: 0 the base of the neck, 1 the head, 2 the floor between the feet, 3 the hips, 4 and 5 the left and right shin just under the knee.
 // t is the place, n the way the palm faces, f the way the fingers point, e the way the elbow points. x is always outwards from the hand's own side
 function hand(s) { const o = {}; for (const [k, v] of Object.entries({ to: 0, fr: 0, tx: 0, ty: 0, tz: 0, nx: 0, ny: 0, nz: 1, fx: 0, fy: 1, fz: 0, ex: 1, ey: -.5, ez: 0 })) o[s + k] = v; return o; }
 export const HAND = ['fr', 'tx', 'ty', 'tz', 'nx', 'ny', 'nz', 'fx', 'fy', 'fz', 'ex', 'ey', 'ez'];
@@ -27,6 +27,9 @@ export const STAND = {
   tuck: 0, shr: 0, prt: 0, Lfc: 0, Rfc: 0,
   // things in the room: bf a band under the feet, bh a band between the hands, wall a piece of wall to work at
   bf: 0, bh: 0, wall: 0,
+  // on the mat: low says that the feet do not carry the body. The hips then rest at the height of a lying body (lie) or of thighs that stand on their knees (kneel), and hy is added.
+  // kp: which way a knee points, 0 forward, 90 up, -90 down. fp: how far a foot is tipped about its ankle, 90 toes down, 180 the top of the foot on the mat. fs: how far it is rolled about its own length. prop: tips the back until straight arms reach the mat
+  low: 0, lie: 0, kneel: 0, hy: 0, prop: 0, Lkp: 0, Rkp: 0, Lfp: 0, Rfp: 0, Lfs: 0, Rfs: 0,
   ...hand('L'), ...hand('R')
 };
 // From one direction to another, some of the way along the shortest arc.
@@ -49,30 +52,38 @@ export function figure(b) {
   for (const q of Object.values(side)) { q.latSign = q.fd.clone().applyQuaternion(about(q.palm, -10)).dot(q.hg) < 0 ? 1 : -1; if (q.fd.clone().applyQuaternion(about(q.hg, -10)).dot(q.palm) < 0) q.hg = q.hg.clone().negate(), q.curlFlip = true;
     // some hands need a few degrees more for the palm to lie flat: palms together, then palm on the head or the floor
     q.lie = (b.tilt || [0, 0]).map(a => [q.fd.clone().applyQuaternion(about(q.hg, a)), q.palm.clone().applyQuaternion(about(q.hg, a))]); }
+  let tipped = 0; // how far the back tips, on all fours, for this body's own arms to be nearly straight. learn() finds it
   const info = { H, side, G, P: P0, palm: { L: V(), R: V() }, o: STAND };
   // two bones from A towards B, bending away from the pole
   const two = (A, B, l1, l2, pole) => { const d = B.clone().sub(A), L = clamp(d.length(), abs(l1 - l2) + .001, (l1 + l2) * .9995); d.normalize(); const c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), M = A.clone().addScaledVector(d, l1 * c).addScaledVector(p, l1 * Math.sqrt(1 - c * c)); const e = A.clone().addScaledVector(d, L); return { M, e, d1: M.clone().sub(A).normalize(), d2: e.clone().sub(M).normalize(), n: d.clone().cross(p.clone().negate()).normalize() }; };
   function set(o, life = {}) {
     const br = life.breath || 0, sway = life.sway || [0, 0, 0], face = about(Y, o.face);
-    info.o = o; const qp = face.clone().multiply(euler(o.pp, o.pyaw, o.pside)); P0.pelvis = J.pelvis.clone().add(V(o.px * H + sway[0], o.py * H, o.pz * H + sway[1]).applyQuaternion(face)); G.pelvis = qp;
+    info.o = o; const qp = face.clone().multiply(euler(o.pp - tipped * o.prop, o.pyaw, o.pside)); P0.pelvis = J.pelvis.clone().add(V(o.px * H + sway[0] * (1 - o.low), o.py * H, o.pz * H + sway[1] * (1 - o.low)).applyQuaternion(face)); G.pelvis = qp;
+    if (o.low) P0.pelvis.y = lerp(P0.pelvis.y, o.lie * b.fit.back + o.kneel * b.fit.kneel + o.hy * H, o.low);
     // where the feet want to be
     const feet = {};
-    for (const s of ['L', 'R']) { const q = side[s], fa = about(Y, o.face + o[s + 'fc']), out = o[s + 'out'], fwd = V(sin(out * D) * q.sg, 0, cos(out * D)).applyQuaternion(fa), lift = o[s + 'heel'], up = V(0, 1, 0), r = V().crossVectors(up, fwd), f2 = fwd.clone().applyAxisAngle(r, lift * D), u2 = up.clone().applyAxisAngle(r, lift * D), at = V(o[s + 'x'] * H, q.sole + o[s + 'y'] * H, o[s + 'z'] * H).applyQuaternion(fa); if (lift > 0) { const len = J['toes.' + s].clone().sub(J['foot.' + s]).setY(0).length(); at.y += sin(lift * D) * len; at.addScaledVector(fwd, (1 - cos(lift * D)) * len); } feet[s] = { at, fwd, f2, u2, lift }; }
+    for (const s of ['L', 'R']) { const q = side[s], fa = about(Y, o.face + o[s + 'fc']), out = o[s + 'out'], fwd = V(sin(out * D) * q.sg, 0, cos(out * D)).applyQuaternion(fa), lift = o[s + 'heel'], tip = lift + o[s + 'fp'], up = V(0, 1, 0), r = V().crossVectors(up, fwd), f2 = fwd.clone().applyAxisAngle(r, tip * D), u2 = up.clone().applyAxisAngle(r, tip * D).applyAxisAngle(f2, o[s + 'fs'] * q.sg * D), at = V(o[s + 'x'] * H, q.sole + o[s + 'y'] * H, o[s + 'z'] * H).applyQuaternion(fa); if (lift > 0) { const len = J['toes.' + s].clone().sub(J['foot.' + s]).setY(0).length(); at.y += sin(lift * D) * len; at.addScaledVector(fwd, (1 - cos(lift * D)) * len); } feet[s] = { at, fwd: fwd.clone().lerp(V(0, 0, 1).applyQuaternion(fa), o.low), f2, u2, lift }; }
     // the hips come down until both legs reach
-    for (let i = 0; i < 3; i++) for (const s of ['L', 'R']) { if (o[s + 'perch'] > .02 || o[s + 'y'] > .02) continue; const h = placeOf('upperleg01.' + s, qp, P0.pelvis), t = feet[s].at, R = (side[s].Lt + side[s].Ls) * .9965, dx = hypot(h.x - t.x, h.z - t.z); if (dx >= R) continue; const top = t.y + Math.sqrt(R * R - dx * dx); if (h.y > top) P0.pelvis.y -= h.y - top; }
+    if (o.low < .5) for (let i = 0; i < 3; i++) for (const s of ['L', 'R']) { if (o[s + 'perch'] > .02 || o[s + 'y'] > .02) continue; const h = placeOf('upperleg01.' + s, qp, P0.pelvis), t = feet[s].at, R = (side[s].Lt + side[s].Ls) * .9965, dx = hypot(h.x - t.x, h.z - t.z); if (dx >= R) continue; const top = t.y + Math.sqrt(R * R - dx * dx); if (h.y > top) P0.pelvis.y -= h.y - top; }
     // back, neck and head
     const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
-    for (const s of ['L', 'R']) { put('eye.' + s, G.head.clone().multiply(euler(o.gy + (life.gaze?.[1] || 0), o.gx + (life.gaze?.[0] || 0), 0))); arm(o, s, qc, br, face); }
     for (const s of ['L', 'R']) leg(o, s, qp, feet, face, 0); for (const s of ['L', 'R']) if (o[s + 'perch'] > 0) leg(o, s, qp, feet, face, 1);
+    for (const s of ['L', 'R']) { put('eye.' + s, G.head.clone().multiply(euler(o.gy + (life.gaze?.[1] || 0), o.gx + (life.gaze?.[0] || 0), 0))); arm(o, s, qc, br, face); }
+    // a ponytail hangs down, falls over the shoulder when the face looks at the floor, and falls to the far side when the back lies on it
+    if (J.tail) { const c = V(0, 0, 1).applyQuaternion(qc).y, over = S(.25, .8, -c), dir = V(0, -(1 - c * c) - .5 * over, 0).addScaledVector(V(0, -1, -.1).applyQuaternion(qc), .12 + .5 * over).addScaledVector(V(-1, 0, 0).applyQuaternion(qc), .75 * over).addScaledVector(V(1, 0, 0).applyQuaternion(qc), max(0, c) * 1.3).normalize(), d0 = V(0, -1, -.06).normalize().applyQuaternion(G.head); put('tail', Q().setFromUnitVectors(d0, dir).multiply(G.head)); }
     // hand the turns to the joints
     for (const n of order) { const p = parent[n]; if (p) bones[n].quaternion.copy(G[p]).invert().multiply(G[n]); else { bones[n].quaternion.copy(G[n]); bones[n].position.copy(P0[n]); } }
     b.morph('breath', br); b.morph('blink', life.blink || 0);
   }
   function arm(o, s, qc, br, face) {
-    const q = side[s], g = q.sg, on = o[s + 'to'], M = (x, y, z) => V(x * g, y, z).applyQuaternion(qc); let up = o[s + 'up'] + br * 1.2, fwd = o[s + 'fwd'], up2 = up, spot, pn2, fd2, el2;
+    const q = side[s], g = q.sg, on = o[s + 'to'], M = (x, y, z) => V(x * g, y, z).applyQuaternion(qc); let up = o[s + 'up'] + br * 1.2, fwd = o[s + 'fwd'], up2 = up, spot, el2, hq, flatten = 0;
     if (on > 0) { // where the wrist has to be for the palm to lie on its place
-      const fr = o[s + 'fr'], fq = fr > 1.5 ? face : fr > .5 ? G.head : qc, W = n => V(o[s + n + 'x'] * g, o[s + n + 'y'], o[s + n + 'z']).applyQuaternion(fq), base = fr > 1.5 ? V() : fr > .5 ? P0.head : P0.neck01; pn2 = W('n').normalize(); fd2 = W('f').normalize(); el2 = W('e').normalize();
-      const u = V(o[s + 'tx'] * g, o[s + 'ty'], o[s + 'tz']), z = b.skull; if (z && fr > .5 && fr <= 1.5) u.set(u.x * z[0] + z[3], u.y * z[1] + z[4], u.z * z[2] + z[5]); spot = base.clone().add(u.applyQuaternion(fq).multiplyScalar(H)).addScaledVector(fd2, -.052 * H).addScaledVector(pn2, -.013 * H); const l = spot.clone().sub(placeOf('upperarm01.' + s, qc, placeOf('shoulder01.' + s, qc, placeOf('clavicle.' + s, qc, P0.spine01)))).applyQuaternion(qc.clone().invert()).normalize(); up2 = lerp(up, acos(clamp(-l.y, -1, 1)) / D, on); fwd = lerp(fwd, clamp(Math.atan2(l.z, max(.15, l.x * g)) / D, -40, 95), on);
+      const place = o => {
+        const fr = o[s + 'fr'], shin = fr > 4.5 ? 'lowerleg01.R' : 'lowerleg01.L', fq = fr > 3.5 ? G[shin] : fr > 2.5 ? G.pelvis : fr > 1.5 ? face : fr > .5 ? G.head : qc, W = n => V(o[s + n + 'x'] * g, o[s + n + 'y'], o[s + n + 'z']).applyQuaternion(fq), base = fr > 3.5 ? P0[shin] : fr > 2.5 ? P0.pelvis : fr > 1.5 ? V() : fr > .5 ? P0.head : P0.neck01, n = W('n').normalize(), f = W('f').normalize(), mat = o.low && fr > 1.5 && fr < 2.5;
+        const u = V(o[s + 'tx'] * g, o[s + 'ty'], o[s + 'tz']), z = b.skull; if (z && fr > .5 && fr <= 1.5) u.set(u.x * z[0] + z[3], u.y * z[1] + z[4], u.z * z[2] + z[5]);
+        return { at: base.clone().add(u.applyQuaternion(fq).multiplyScalar(H)).addScaledVector(f, -.052 * H).addScaledVector(n, -.013 * H), el: W('e').normalize(), turn: turn(f, n, ...(mat ? [q.fd, q.palm] : q.lie[1])), flat: fr < 1.5 || o.low && fr < 3.5 ? 1 - o.bh : 0 };
+      }, now = place(o); if (o[s + 'was']) { const was = place(o[s + 'was']), k = o[s + 'way']; now.at.lerpVectors(was.at, now.at, k); now.el.lerpVectors(was.el, now.el, k).normalize(); now.turn.copy(was.turn.slerp(now.turn, k)); now.flat = lerp(was.flat, now.flat, k); }
+      spot = now.at; el2 = now.el; hq = now.turn; flatten = now.flat; const l = spot.clone().sub(placeOf('upperarm01.' + s, qc, placeOf('shoulder01.' + s, qc, placeOf('clavicle.' + s, qc, P0.spine01)))).applyQuaternion(qc.clone().invert()).normalize(); up2 = lerp(up, acos(clamp(-l.y, -1, 1)) / D, on); fwd = lerp(fwd, clamp(Math.atan2(l.z, max(.15, l.x * g)) / D, -40, 95), on);
     }
     const high = S(35, 175, lerp(up2, lerp(25, 165, S(-.06, .27, o.my)), o.meet));
     // the shoulder blade lifts as the arm goes up, and comes forward as it reaches in front
@@ -91,9 +102,9 @@ export function figure(b) {
     put('upperarm01.' + s, half); put('upperarm02.' + s, u); const fo = turn(r.d2, r.n, q.f, q.an0);
     // the hand carries on from the forearm, or lies flat against the other hand
     let ha = Q().setFromAxisAngle(r.d2, o[s + 'palm'] * g * D).multiply(fo); if (o.meet > 0) { const e = o.point * D, fd = M(-.02, sin(e), cos(e)), pn = M(-1, 0, 0); ha.slerp(turn(fd, pn, ...q.lie[0]), S(.35, 1, o.meet)); }
-    if (on > 0) ha.slerp(turn(fd2, pn2, ...q.lie[1]), S(.3, 1, on)); info.palm[s].copy(r.e).add(q.fd.clone().multiplyScalar(.052 * H).addScaledVector(q.palm, .013 * H).applyQuaternion(ha));
+    if (on > 0) ha.slerp(hq, S(.3, 1, on)); info.palm[s].copy(r.e).add(q.fd.clone().multiplyScalar(.052 * H).addScaledVector(q.palm, .013 * H).applyQuaternion(ha));
     const tw = twistOf(fo.clone().invert().multiply(ha), q.f.clone().normalize()); put('lowerarm01.' + s, fo.clone().multiply(Q().slerp(tw, .15))); put('lowerarm02.' + s, fo.clone().multiply(Q().slerp(tw, .6))); put('wrist.' + s, ha);
-    const close = on * (o[s + 'fr'] < 1.5 ? 1 - o.bh : 0), flat = S(.5, 1, o.meet), snug = max(flat, S(.3, 1, close)), cu = lerp(lerp(o.curl, 9, close), 0, flat); for (let i = 1; i <= 5; i++) {
+    const close = on * flatten, flat = S(.5, 1, o.meet), snug = max(flat, S(.3, 1, close)), cu = lerp(lerp(o.curl, 9, close), 0, flat); for (let i = 1; i <= 5; i++) {
       const F = q.fing[i]; let sum = 0;
       for (let j = 1; j <= 3; j++) {
         const n = `finger${i}-${j}.${s}`; let c, l;
@@ -104,13 +115,14 @@ export function figure(b) {
     }
   }
   function leg(o, s, qp, feet, face, pass) {
-    const q = side[s], t = feet[s], g = q.sg, A = placeOf('upperleg01.' + s, qp, P0.pelvis); let to = t.at.clone(), pole = t.fwd.clone().applyAxisAngle(Y, o[s + 'kn'] * g * D), fd = t.f2.clone(), u = t.u2.clone(); const k = o[s + 'perch'];
+    const q = side[s], t = feet[s], g = q.sg, A = placeOf('upperleg01.' + s, qp, P0.pelvis); let to = t.at.clone(), pole = t.fwd.clone().multiplyScalar(cos(o[s + 'kp'] * D)).addScaledVector(Y, sin(o[s + 'kp'] * D)).applyAxisAngle(Y, o[s + 'kn'] * g * D), fd = t.f2.clone(), u = t.u2.clone(); const k = o[s + 'perch'];
     if (pass) { // the sole rests on the inside of the standing leg, toes down, knee out to the side
       const z = s === 'L' ? 'R' : 'L', an = P0['foot.' + z], kn = P0['lowerleg01.' + z], hp = P0['upperleg01.' + z], h = o.at, on = h < 1 ? an.clone().lerp(kn, h) : kn.clone().lerp(hp, h - 1), out = V(g, 0, .12).applyQuaternion(face).normalize(), e = ease(k), side_ = .052 + .028 * S(.3, 1.4, h) + q.sole * .62; const spot = on.clone().addScaledVector(out, side_ * H / 1.6).add(V(0, .035, 0)); to.lerp(spot, e); to.addScaledVector(V(0, 0, 1).applyQuaternion(face), sin(k * Math.PI) * .10); pole.lerp(V(g * 1, .1, .42).applyQuaternion(face), S(0, .8, k)).normalize(); const sole = turn(V(.10 * g, -1, .28).applyQuaternion(face), out, q.toe, Y), now = turn(fd, u, q.toe, Y).slerp(sole, S(.1, .95, k)); var fq = now;
     }
     const r = two(A, to, q.Lt, q.Ls, pole), up = turn(r.d1, r.n, q.th, q.kn0), lo = turn(r.d2, r.n, q.sh, q.kn0), swing = Q().setFromUnitVectors(q.th.clone().normalize().applyQuaternion(qp), r.d1).multiply(qp); put('upperleg01.' + s, swing.slerp(up, .45)); put('upperleg02.' + s, up); fq ||= turn(fd, u, q.toe, Y);
     const tw = twistOf(lo.clone().invert().multiply(fq), q.sh.clone().normalize()); put('lowerleg01.' + s, lo); put('lowerleg02.' + s, lo.clone().multiply(Q().slerp(tw, .4))); put('foot.' + s, fq); const toe = t.lift * (1 - k); put('toes.' + s, toe > 0 ? about(V().crossVectors(Y, t.fwd), -toe).multiply(fq) : fq.clone().multiply(about(V().crossVectors(Y, q.toe), -4 * k)));
   }
-  return { set, info };
+  const learn = p => { for (tipped = -10; tipped < 11; tipped += 1) { set({ ...STAND, ...p }); if (P0['wrist.L'].distanceTo(P0['upperarm01.L']) > (side.L.La + side.L.Lf) * .982) break; } };
+  return { set, info, learn };
 }
 export const blend = (a, b, t) => { const o = {}; for (const k in STAND) o[k] = lerp(a[k] ?? STAND[k], b[k] ?? STAND[k], t); return o; }, pose = p => ({ ...STAND, ...p });

@@ -6,7 +6,7 @@ Sister to Island Resort.
 | File | What it holds |
 |---|---|
 | `public/js/sessions.js` | What the trainer does and says, step by step. Start here to change a session |
-| `public/js/courses.js` | The desk courses (neck, tension headache, shoulder), with the source of every exercise |
+| `public/js/courses.js` | The desk courses (neck, tension headache, lower back, shoulder), with the source of every exercise |
 | `public/js/poses.js` | The body shapes, as plain numbers |
 | `public/js/figure.js` | Turns a shape into the turn of every joint. Feet and hands are places to be, so planted feet stay planted |
 | `public/js/player.js` | Moves from one shape to the next, in time with the breathing ring |
@@ -16,7 +16,7 @@ Sister to Island Resort.
 | `public/js/sound.js` | The voice, the music and the garden, each with its own level |
 | `public/js/app.js` | The menu, the buttons and the TV remote's keys |
 
-The trainer works as a mirror: "your right" is the right-hand side of the screen.
+The trainer works as a mirror: "your right" is the right-hand side of the screen. On the mat, seen from the side, right and left are the trainer's own.
 
 ## How the parts were made
 
@@ -32,7 +32,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 
 ## Credits and licences
 
-- Trainers: built from the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `public/people/LICENSE.txt`). Woman: Sports_Female_02, with feet from Sports_Female_01. Man: Male_Adult_10, with a shirt and arms from Male_Adult_09 and feet from Sports_Male_01. Colours, faces and clothes changed
+- Trainers: built from the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `public/people/LICENSE.txt`). Woman: Sports_Female_02, with legs and feet from Sports_Female_01, dyed as leggings. Man: Male_Adult_10, with a shirt and arms from Male_Adult_09 and feet from Sports_Male_01. Colours, faces and clothes changed
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
 
