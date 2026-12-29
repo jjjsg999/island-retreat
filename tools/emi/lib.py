@@ -89,13 +89,13 @@ def yoke(B,W,J,slope=11.,dip=.006,low=.004,past=.012,wide=.050):
     m=np.exp(-((np.abs(B[:,0])-.12)/.085)**4-((B[:,1]-e[1]-.03)/.06)**4)
     for _ in range(4): B+=(AV@B-B)*(.4*m)[:,None]
     return B
-def arms(B,W,J,K,PAR,file,part='arm',mesh=None,more=1,mirror=True):
+def arms(B,W,J,K,PAR,file,part='arm',mesh=None,more=1,mirror=True,names=None):
     """part leg does the same for the hip. How the shoulder has to change when the arm hangs, goes out to the side, overhead and to the front, so that it stays as full
     and as smooth as at rest: joints alone leave folds and pits there.
     The skin is turned by the joints as the app does it and smoothed, and then gets the shape that it had at rest laid back on it. Returns the changes at rest, one after the other, and which way the arm points in each.
-    mesh: another surface than our own body: its neighbours and its triangles. more: how many times more smoothing it needs because its points are closer"""
+    mesh: another surface than our own body: its neighbours and its triangles. more: how many times more smoothing it needs because its points are closer. names: other positions of the leg than the usual three"""
     AV,T=mesh or (globals()['AV'],globals()['T']); NB=len(B)
-    PO=dict(arm=('down','out','up','front'),leg=('fours','fold','lunge'))[part]; up_,lo_='upper'+part+'01.L','lower'+part+'01.L'
+    PO=names or dict(arm=('down','out','up','front'),leg=('fours','fold','lunge'))[part]; up_,lo_='upper'+part+'01.L','lower'+part+'01.L'
     if not os.path.exists(file) or PO[0] not in json.load(open(file)): print('no',part,'in',file,': run arms.cjs and build again'); return np.zeros((len(B),len(PO),3)),[]
     G=json.load(open(file)); D=np.zeros((len(B),len(PO),3)); dirs=[]; nb=np.array([AV.indices[AV.indptr[i]] for i in range(NB)]); e0=J[up_]; u0=J[lo_]-e0; dirs.append(u0/np.linalg.norm(u0))
     def smooth(X,n):
@@ -114,7 +114,7 @@ def arms(B,W,J,K,PAR,file,part='arm',mesh=None,more=1,mirror=True):
         R={}; P={}
         for k in K:
             p=PAR[k]; R[k]=rot(G[n_][k]) if k in G[n_] else R[p] if p else np.eye(3); P[k]=J[k] if not p else P[p]+R[p]@(J[k]-J[p])
-        A=np.einsum('nb,bij->nij',W,np.stack([R[k] for k in K])); X=np.einsum('nij,nj->ni',A,B)+W@np.stack([P[k]-R[k]@J[k] for k in K]); n=dict(up=70,front=45,fold=70,fours=45,lunge=40).get(n_,28)*more; Bs=smooth(B,n); loc=np.einsum('nji,nj->ni',frame(Bs),B-Bs); Xs=smooth(turned(np.stack([R[k] for k in K]),np.stack([P[k]-R[k]@J[k] for k in K])),n); Y=Xs+np.einsum('nij,nj->ni',frame(Xs),loc); k_=m>0; Ak=A[k_]; At=np.swapaxes(Ak,1,2); D[k_,j]=np.linalg.solve(At@Ak+np.eye(3)*.012,At@((Y-X)[k_]*m[k_,None])[...,None])[...,0]; u=P[lo_]-P[up_]; dirs.append(u/np.linalg.norm(u))
+        A=np.einsum('nb,bij->nij',W,np.stack([R[k] for k in K])); X=np.einsum('nij,nj->ni',A,B)+W@np.stack([P[k]-R[k]@J[k] for k in K]); n=dict(up=70,front=45,fold=70,fours=45,lunge=40,half=45,wide=40).get(n_,28)*more; Bs=smooth(B,n); loc=np.einsum('nji,nj->ni',frame(Bs),B-Bs); Xs=smooth(turned(np.stack([R[k] for k in K]),np.stack([P[k]-R[k]@J[k] for k in K])),n); Y=Xs+np.einsum('nij,nj->ni',frame(Xs),loc); k_=m>0; Ak=A[k_]; At=np.swapaxes(Ak,1,2); D[k_,j]=np.linalg.solve(At@Ak+np.eye(3)*.012,At@((Y-X)[k_]*m[k_,None])[...,None])[...,0]; u=P[lo_]-P[up_]; dirs.append(u/np.linalg.norm(u))
     if not mirror: return D,[[round(float(x),4) for x in v] for v in dirs]
     # the right side is the left side in a mirror
     from scipy.spatial import cKDTree

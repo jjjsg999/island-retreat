@@ -42,6 +42,8 @@ parts['head']=dict(P=P,N=N,U=U,W=W2,I=T_,blink=BL,arms=D2.reshape(len(P),-1)); p
 # ---- breath: chest and belly under the shirt ----
 ch=J['spine01']+np.array([0,.02,.10]); be=J['spine04']+np.array([0,.02,.12])
 for p in parts.values(): p['breath']=p['N']*(.0060*np.exp(-(((p['P']-ch)/np.array([.13,.11,.12]))**2).sum(1))+.0085*np.exp(-(((p['P']-be)/np.array([.12,.09,.10]))**2).sum(1)))[:,None]
+# the same upper body is used for the standing figure (../standing)
+np.savez('h1.npz',FLOOR=FLOOR,kit=np.array([tone/base]),**{k:parts['head'][k] for k in ('P','N','U','W','I','blink','arms','breath')},J=np.array([J[k] for k in KEEP]),adir=np.array(ADIR))
 # ---- pictures ----
 hair_=np.zeros((Z,Z),np.float32); col=u['col'].copy(); lum=col.mean(1); warm=col[:,0]-col[:,2]; sk=S(.10,.17,warm)*S(.30,.42,lum); hr=S(.34,.26,lum)*S(.13,.08,warm)*(pos[:,1]>L(-.03)); clo=(warm<.12)&(lum>.40)&(pos[:,1]<L(.205))
 # deep shade painted into the armpits and the inner sleeves would show as stains when an arm lifts: there the cloth gets nearly its own even colour

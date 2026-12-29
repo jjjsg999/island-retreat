@@ -47,8 +47,25 @@ const seat = {
   sitReach: { ...still, ...up, Lup: 168, Rup: 168, Lfwd: 10, Rfwd: 10, Lbend: 12, Rbend: 12, cp: -3, hp: -4 }, sitWide: { ...still, ...up, Lup: 84, Rup: 84, Lfwd: 14, Rfwd: 14, Lbend: 14, Rbend: 14, curl: 7, cp: -4, hp: -3 },
   sitPalms: { ...still, ...meets }, sitBow: { ...still, ...meets, cp: 16, hp: 13 }
 };
+// ---- the same mentor on her feet. Bare feet, soft knees, small and slow ----
+const rise = { own: .7 }, turned = { own: 0, face: 34 }, apart = { own: 0, Lx: .125, Rx: -.125, Lout: 14, Rout: 14 }, steady = { Lup: 24, Rup: 24, Lfwd: 6, Rfwd: 6, Lbend: 14, Rbend: 14 };
+const onFeet = {
+  rise, riseOut: { ...rise, hp: 4, cp: 1 }, riseIn: { ...rise, cp: -3, hp: -2, shr: 2 }, level: { own: 0 },
+  // breathing, one hand on the chest and one on the belly
+  restIn: { own: .5, ...chest('R'), ...belly('L'), cp: -3, shr: 2, curl: 8 }, restOut: { own: .5, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
+  // the arms float up to the height of the shoulders, and sink again while the knees give a little
+  floatUp: { own: 0, Lup: 80, Rup: 80, Lfwd: 82, Rfwd: 82, Lbend: 20, Rbend: 20, Lpalm: -20, Rpalm: -20, curl: 16, cp: -2 }, sinkDown: { own: 0, py: -.040, pz: -.022, pp: 7, cp: 1, hp: 2, Lup: 34, Rup: 34, Lfwd: 72, Rfwd: 72, Lbend: 62, Rbend: 62, curl: 14 },
+  // the weight goes from one foot to the other, and the hands go with it as if they held something light and round
+  apart, swayL: { ...apart, px: .060, py: -.034, cyaw: 16, hyaw: 12, hp: 3, curl: 14, ...reach('L', 0, [.070, -.110, .190], [-.25, -.1, -1], [-1, .28, 0], [1, -.7, .1]), ...reach('R', 0, [-.010, -.275, .165], [0, .5, -1], [-1, 0, .2], [1, -.6, 0]) },
+  openUp: { ...apart, Lup: 80, Rup: 80, Lfwd: 22, Rfwd: 22, Lbend: 22, Rbend: 22, curl: 9, cp: -5, hp: -4 }, gather: { ...apart, py: -.022, pp: 4, pz: -.010, Lup: 64, Rup: 64, Lfwd: 66, Rfwd: 66, Lbend: 74, Rbend: 74, curl: 15, cp: 5, hp: 7 },
+  // over to one side with one arm long
+  leanL: { own: 0, Lx: .070, Rx: -.070, Rup: 170, Rfwd: 6, Rbend: 24, Rpalm: 26, Lup: 5, Lfwd: 14, Lbend: 8, cside: 22, pside: -4, px: -.030, hside: 7 },
+  // up on the toes; down as if to a chair; a knee up, and the same leg long behind
+  standBy: turned, toesUp: { ...turned, ...steady, py: .034, Lheel: 27, Rheel: 27 }, sitDown: { ...turned, py: -.125, pz: -.082, pp: 30, cp: 4, hp: -18, Lup: 64, Rup: 64, Lfwd: 84, Rfwd: 84, Lbend: 12, Rbend: 12, curl: 10 },
+  stepL: { ...turned, ...steady, face: 52, px: -.030, Lx: .050, Ly: .170, Lz: .112, Lfp: 12, Lkn: 4 }, reachL: { ...turned, ...steady, face: 52, px: -.032, Lx: .050, Ly: .034, Lz: -.205, Lfp: 44, pp: 9, cp: -3, hp: -2 }
+};
 export const P = {
-  stand: {}, ...seat,
+  stand: {}, ...seat, ...onFeet,
   // ---- deep breathing: hands low at the belly, arms float up and out ----
   breatheOut: { Lup: 15, Rup: 15, Lfwd: 46, Rfwd: 46, Lbend: 58, Rbend: 58, Lel: 8, Rel: 8, Lpalm: -62, Rpalm: -62, curl: 10 },
   breatheIn: { Lup: 60, Rup: 60, Lfwd: 30, Rfwd: 30, Lbend: 26, Rbend: 26, Lpalm: -46, Rpalm: -46, curl: 7, spread: 3, cp: -3, hp: -4 },
@@ -89,6 +106,7 @@ export const P = {
 };
 // The same pose for the other side of the body.
 export const mirror = p => { const o = {}; for (const [k, v] of Object.entries(p)) { if (/^[LR]/.test(k)) o[(k[0] === 'L' ? 'R' : 'L') + k.slice(1)] = k.slice(1) === 'x' ? -v : k.slice(1) === 'fr' && v > 3.5 ? 9 - v : v; else o[k] = ['px', 'pyaw', 'pside', 'cyaw', 'cside', 'hyaw', 'hside', 'face'].includes(k) ? -v : v; } return o; };
+for (const [a, b] of [['stepL', 'stepR'], ['reachL', 'reachR']]) P[b] = { ...mirror(P[a]), face: P[a].face }; // the other leg, seen from the same side
 // Shoulder rolls and arm circles go round without stopping: f gives the shape after so many seconds.
 export const roll = (way, per = 4) => t => { const a = t / per * 2 * Math.PI * way; return { shr: 9 - 9 * Math.cos(a), prt: 12 * Math.sin(a) * -1 }; };
 export const circle = (way, per = 3.4) => t => { const a = t / per * 2 * Math.PI * way, u = 88 + 17 * Math.cos(a), f = 4 + 17 * Math.sin(a); return { Lup: u, Rup: u, Lfwd: f, Rfwd: f, Lbend: 5, Rbend: 5, curl: 6 }; };

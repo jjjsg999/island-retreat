@@ -27,6 +27,8 @@ export const SRC2 = {
   sitting: ['NHS', 'Sitting exercises', 'https://www.nhs.uk/live-well/exercise/sitting-exercises/'],
   flex: ['NHS', 'Flexibility exercises', 'https://www.nhs.uk/live-well/exercise/flexibility-exercises/'],
   breath: ['NHS', 'Breathing exercises for stress', 'https://nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress'],
+  break: ['Evening activity study, 2024', 'Three-minute breaks before bed', 'https://doi.org/10.1136/bmjsem-2023-001774'],
+  taichi: ['Tai chi trial in Hong Kong, 2025', 'Tai chi for long-term insomnia', 'https://www.bmj.com/content/391/bmj-2025-084320'],
   picture: ['Imagery study, 2002', 'Picturing a scene at bedtime', 'https://manuscript.isc.ac/Inventory/10/569473.htm'],
   shuffle: ['Radio New Zealand', 'What is known about cognitive shuffling', 'https://www.rnz.co.nz/life/wellbeing/cognitive-shuffling-a-mental-trick-to-help-you-quiet-racing-thoughts-and-fall-asleep']
 };
@@ -82,6 +84,41 @@ export const SLEEP = {
         say('Now, a few small things that help. Pick one for today.', P.sit), say('A walk counts. So does easy yoga, or tai chi. For people with insomnia, moving often seems to help sleep.', P.sit), say('Keep coffee for the morning, and stop at around noon.', P.sit), say('And get up at the same time tomorrow, even after a poor night.', P.sit)] },
       { name: 'After a bad night', how: 'do nothing special', src: ['walker', 'cardiff'], steps: [
         say('If last night was hard, I am sorry. Here is the kindest plan.', P.sitOut), say('Do nothing special. No sleeping late, no long nap, no extra coffee, and no early night.', P.sit), say('It feels wrong, but it saves your sleepiness for tonight.', P.sit), thanks('You are doing better than you think.'), ...bow] }
+    ]
+  },
+  /* ---- on her feet: the same Sayo in shorts, with moves of her own ---- */
+  break: {
+    name: 'Evening break', short: 'Evening break', good: 'Three easy moves, between two programmes.', needs: 'A little space, and a chair or a wall close by.', stand: 1, light: 'evening', end: 'Come back in half an hour, if you like.',
+    blocks: [
+      { name: 'Up you get', how: 'a moment', src: ['break'], steps: [
+        say('Let us get up for three minutes.', P.standBy, { t: 2.4 }), say('Three easy moves, twenty seconds each, and three times round.', P.standBy), say('Keep a chair or a wall close by, for your balance.', P.standBy)] },
+      ...[1, 2, 3].map(n => ({ name: ['First round', 'Second round', 'Last round'][n - 1], how: ['chair, toes and knees', '20 seconds each', 'once more'][n - 1], src: ['break'], steps: [
+        ...Array.from({ length: 5 }, (_, i) => [{ p: P.sitDown, t: 1.9, d: 2, rep: [i + 1, 5], say: i ? '' : ['Go down, as if to sit on a chair, and stand up again.', 'Down again, as if to a chair.', 'One last time to the chair.'][n - 1] }, { p: P.standBy, t: 1.9, d: 2, rep: [i + 1, 5], say: '' }]).flat(),
+        ...Array.from({ length: 6 }, (_, i) => [{ p: P.toesUp, t: 1.4, d: 1.7, rep: [i + 1, 6], say: i ? '' : ['Now up on your toes, and slowly down.', 'Up on your toes.', 'And your toes once more.'][n - 1] }, { p: P.standBy, t: 1.5, d: 1.6, rep: [i + 1, 6], say: '' }]).flat(),
+        ...[['stepL', 'reachL', ['Your right knee up, and then the same leg long behind you.', 'Right knee up, and long behind.', 'Right knee up, for the last time.'][n - 1]], ['stepR', 'reachR', 'And now your left leg.']].flatMap(([a, b, w]) => Array.from({ length: 3 }, (_, i) => [{ p: P[a], t: 1.6, d: 1.7, rep: [i + 1, 3], say: i ? '' : w }, { p: P[b], t: 1.6, d: 1.7, rep: [i + 1, 3], say: '' }]).flat())] })),
+      { name: 'And sit again', how: 'until the next break', src: ['break'], steps: [
+        say('That is all. Shake out your legs, and sit down again.', P.rise, { t: 2.8 }), say('In a small study, healthy adults got up like this every half hour of the evening. That night they slept almost half an hour longer.', P.rise), say('It is easy to do while you watch television.', P.riseOut)] }
+    ]
+  },
+  slow: {
+    name: 'Slow moves', short: 'Slow moves', good: 'Easy and flowing, by day or in the evening.', needs: 'A little space, and bare feet or flat shoes.', stand: 1, light: 'clock', end: 'Take the slowness with you.',
+    blocks: [
+      { name: 'Arrive', how: 'a moment', src: ['taichi'], steps: [
+        say('Stand with your feet under your hips, and let your knees be soft.', P.rise), say('We will move slowly, like people in a park in the early morning.', P.riseOut), say('Nothing has to be deep, or strong. Small is fine.', P.rise)] },
+      { name: 'Rise and sink', how: '6 breaths', src: ['taichi'], steps: [
+        ...[['Breathe in, and let your arms float up.', 'Breathe out, and sink a little.'], ['Up, as if the air were water.', 'And down. Your knees give only a little.'], ['', 'Let your shoulders stay low.'], ['', ''], ['', 'Let the breath lead, and the arms follow.'], ['', '']].flatMap(([a, b], i) => [inn(a, { p: P.floatUp, rep: [i + 1, 6] }), out(b, { p: P.sinkDown, rep: [i + 1, 6] })]), { p: P.level, t: 2.8, d: 3, say: '' }] },
+      { name: 'From foot to foot', how: '5 each side', src: ['taichi'], steps: [
+        { p: P.apart, t: 2.8, d: 3, say: 'Step your feet a little apart.' }, ...Array.from({ length: 5 }, (_, i) => [{ p: P.swayL, t: 3.7, d: 3.9, rep: [i + 1, 5], say: ['Let your weight go over to your right foot.', 'Your hands go with it, as if they carried something light.', '', 'Your head stays at one height.', ''][i] }, { p: M('swayL'), t: 3.7, d: 3.9, rep: [i + 1, 5], say: ['And over to your left.', '', 'Like water in a bowl.', '', ''][i] }]).flat(), { p: P.apart, t: 2.8, d: 3, say: '' }] },
+      { name: 'Open and close', how: '5 breaths', src: ['taichi'], steps: [
+        ...[['Breathe in, and open your arms.', 'Breathe out, and bring them round again.'], ['Open, like a window.', 'And close, without a sound.'], ['', ''], ['', 'There is no hurry at all.'], ['', '']].flatMap(([a, b], i) => [inn(a, { p: P.openUp, rep: [i + 1, 5] }), out(b, { p: P.gather, rep: [i + 1, 5] })]), { p: P.level, t: 3, d: 3.2, say: 'And bring your feet together again.' }] },
+      { name: 'Shoulder rolls', how: '5 back, 5 forwards', src: ['warm'], steps: [
+        { p: P.level, t: .8, d: 20, f: roll(1), count: [5, 4], say: 'Roll your shoulders back, in slow circles.' }, { p: P.level, t: .8, d: 20, f: roll(-1), count: [5, 4], say: 'And now forwards.' }] },
+      { name: 'Side stretch', how: '10 seconds each side', src: ['flex'], steps: [
+        { p: P.leanL, t: 3.4, d: 13.4, hold: 10, say: 'Reach your left arm up, and lean over to your right.' }, { p: P.level, t: 3.2, d: 3.6, say: 'And come back.' }, { p: M('leanL'), t: 3.4, d: 13.4, hold: 10, say: 'Now your right arm, and over to your left.' }, { p: P.level, t: 3.2, d: 3.6, say: '' }] },
+      { name: 'Quiet standing', how: '5 breaths', src: ['breath'], steps: [
+        say('Rest one hand on your chest, and one on your belly.', P.restOut, { t: 3.2 }), ...[['', 'Let the breath out slowly.'], ['', ''], ['', 'Feel the floor under both feet.'], ['', ''], ['', '']].flatMap(([a, b]) => [inn(a, { p: P.restIn }), out(b, { p: P.restOut })])] },
+      { name: 'Before you go', how: 'a word about tai chi', src: ['taichi', 'bmj'], steps: [
+        say('In a trial in Hong Kong, people over fifty with insomnia learned tai chi for three months, an hour at a time, twice a week.', P.rise, { t: 3 }), say('They slept better, and a year later it still helped.', P.riseOut), say('This is only a small taste of it. If you like it, look for a class near you.', P.rise), { p: P.palms, t: 2.8, say: 'Thank you for moving with me.', pause: .6 }, { p: P.bow, t: 2.6, d: 3.6 }, { p: P.palms, t: 2.6 }, { p: P.rise, t: 2.8, d: 3.2 }] }
     ]
   },
   /* ---- out of bed in the night: very dim, very slow, and as long as it is needed ---- */

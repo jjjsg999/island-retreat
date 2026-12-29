@@ -31,14 +31,14 @@ export const STAND = {
   // kp: which way a knee points, 0 forward, 90 up, -90 down. fp: how far a foot is tipped about its ankle, 90 toes down, 180 the top of the foot on the mat. fs: how far it is rolled about its own length. prop: tips the back until straight arms reach the mat
   // shut: how far the eyes are closed
   shut: 0,
-  // own: for the seated mentor, how much of her own gentle tilt of the head she keeps
+  // own: for Sayo, how much of her own gentle tilt of the head she keeps
   own: 0, low: 0, lie: 0, kneel: 0, hy: 0, prop: 0, Lkp: 0, Rkp: 0, Lfp: 0, Rfp: 0, Lfs: 0, Rfs: 0,
   ...hand('L'), ...hand('R')
 };
 // From one direction to another, some of the way along the shortest arc.
 const arc = (a, b, t) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), t));
 export function figure(b) {
-  const { rest: J, bones, parent, seat } = b, level = seat && euler(0, 0, -seat.roll), H = seat ? seat.tall : 1.0 * (J.head.y + .16), G = {}, P0 = {}, w = {}; // G: turns, P0: places, both in the body's own space
+  const { rest: J, bones, parent, seat } = b, level = b.roll && euler(0, 0, -b.roll), H = seat ? seat.tall : 1.0 * (J.head.y + .16), G = {}, P0 = {}, w = {}; // G: turns, P0: places, both in the body's own space
   const order = Object.keys(J), kids = n => order.filter(k => parent[k] === n);
   const put = (n, q) => { G[n] = q.clone(); const p = parent[n]; P0[n] = p ? J[n].clone().sub(J[p]).applyQuaternion(G[p]).add(P0[p]) : P0[n] || J[n].clone(); };
   const placeOf = (n, q, at) => J[n].clone().sub(J[parent[n]]).applyQuaternion(q).add(at);
@@ -69,7 +69,7 @@ export function figure(b) {
     // the hips come down until both legs reach
     if (o.low < .5 && !seat) for (let i = 0; i < 3; i++) for (const s of ['L', 'R']) { if (o[s + 'perch'] > .02 || o[s + 'y'] > .02) continue; const h = placeOf('upperleg01.' + s, qp, P0.pelvis), t = feet[s].at, R = (side[s].Lt + side[s].Ls) * .9965, dx = hypot(h.x - t.x, h.z - t.z); if (dx >= R) continue; const top = t.y + Math.sqrt(R * R - dx * dx); if (h.y > top) P0.pelvis.y -= h.y - top; }
     // back, neck and head
-    const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside); if (seat) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
+    const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside); if (level) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
     // a mentor who sits on her heels keeps her legs as they are
     if (seat) { for (const n of order) if (/leg|foot|toes/.test(n)) put(n, qp); } else { for (const s of ['L', 'R']) leg(o, s, qp, feet, face, 0); for (const s of ['L', 'R']) if (o[s + 'perch'] > 0) leg(o, s, qp, feet, face, 1); }
     for (const s of ['L', 'R']) { put('eye.' + s, G.head.clone().multiply(euler(o.gy + (life.gaze?.[1] || 0), o.gx + (life.gaze?.[0] || 0), 0))); arm(o, s, qc, br, face); }

@@ -2,9 +2,9 @@
 // Everything somebody answers stays on this device, in the browser's own storage. Nothing is sent anywhere.
 import { SLEEP, LESSONS, TALK, MORNING, REPLY, NOTICE, DOCTOR, WORDS, NIGHT, SRC2 } from './sleep.js';
 import { sound } from './sound.js';
-import { P } from './poses.js';
 const day = (d = new Date()) => { const e = new Date(d - 5 * 36e5); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`; }; // a night belongs to the day before until five in the morning
-export function sleepPages({ $, el, card, room, body, run, show, page, minutes, move, leave }) {
+export function sleepPages(app) {
+  const { $, el, card, room, body, run, show, page, minutes, nod, stance, leave } = app;
   let mem = {}; const KEY = 'ir.sleep', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; } }, write = o => { mem = o; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* private window: kept until the page closes */ } }, save = f => { const o = read(); f(o); write(o); return o; };
   const speak = key => { const l = WORDS[key] || key; sound.voices('sayo', [l]).then(() => sound.say('sayo', l)); };
   const button = (text, onclick, more = {}) => el('button', text, { onclick, ...more }), panels = ['home', 'sleep', 'ask', 'night'], only = id => { for (const p of panels) $(p).hidden = p !== id; $('play').hidden = true; };
@@ -12,7 +12,9 @@ export function sleepPages({ $, el, card, room, body, run, show, page, minutes, 
   function open(focus = true) {
     page('sleep'); only('sleep'); quietNight(); document.body.classList.add('evening'); document.body.classList.remove('dim'); room.night(.82); sound.scene(1, .5); $('sleeplead').textContent = 'I am Sayo. How can I help you?';
     const known = read().talk, c = card("I'm awake now", 'A dark screen and a quiet voice.', '', () => night()); c.className = 'dark'; c.lastChild.remove();
-    $('sleepcards').replaceChildren(c, card('Wind down', SLEEP.wind.good, `${minutes('wind')} min`, () => show('wind')), card('What wakes me?', known ? 'How last night was, and what I notice.' : 'A few soft questions, and one thing to try.', known ? '1 min' : '2 min', () => known ? notes() : talk()), card('By day', SLEEP.day.good, `${minutes('day')} min`, () => show('day')), card('Small lessons', 'What science says, one idea at a time.', '1 min each', () => lessons()));
+    // Two sets of moves, one for each of her two figures
+    const move = id => card(SLEEP[id].short, SLEEP[id].good, `${minutes(id)} min`, () => show(id)), set = app.feet ? ['break', 'slow'] : ['wind', 'day'], two = el('div', '', { id: 'stance', role: 'group', ariaLabel: 'Move with me' }); two.append(el('span', 'Move with me'), ...[['Sitting', false], ['Standing', true]].map(([t, up]) => { const b = button(t, () => { if (up === app.feet) return; stance(up); $('stance').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }); b.setAttribute('aria-pressed', up === app.feet); return b; }));
+    $('sleepcards').replaceChildren(c, two, ...set.map(id => { const b = move(id); b.dataset.id = id; return b; }), card('What wakes me?', known ? 'How last night was, and what I notice.' : 'A few soft questions, and one thing to try.', known ? '1 min' : '2 min', () => known ? notes() : talk()), card('Small lessons', 'What science says, one idea at a time.', '1 min each', () => lessons()));
     $('lessons').hidden = true; $('sleepcards').hidden = false; $('sleepback').onclick = leave; if (focus) c.focus({ preventScroll: true });
     if (!read().met) { save(o => o.met = 1); speak('hello'); }
   }
@@ -29,7 +31,7 @@ export function sleepPages({ $, el, card, room, body, run, show, page, minutes, 
     $('askhead').textContent = it.say; $('askmany').hidden = !it.many; $('dots').replaceChildren(...asked.map((_, i) => el('i', '', { className: i === n ? 'now' : i < n ? 'was' : '' }))); $('dots').setAttribute('aria-label', `Question ${n + 1} of ${asked.length}`);
     const picked = new Set(it.many ? q.a[it.id] || [] : []), next = $('asknext'); next.hidden = !it.many; const label = () => next.textContent = picked.size ? 'Next' : 'Skip'; label();
     $('opts').replaceChildren(...it.opts.map(([k, t]) => { const b = button(t, () => { if (!it.many) { q.a[it.id] = k; step(1); return; } if (picked.has(k)) picked.delete(k); else { if (k === 'nothing') picked.clear(); else picked.delete('nothing'); picked.add(k); } [...$('opts').children].forEach((x, i) => x.setAttribute('aria-pressed', picked.has(it.opts[i][0]))); label(); }); b.setAttribute('aria-pressed', it.many ? picked.has(k) : q.a[it.id] === k); return b; }));
-    next.onclick = () => { q.a[it.id] = [...picked]; step(1); }; $('askback').onclick = () => step(-1); $('opts').firstChild.focus({ preventScroll: true }); body.shape && move(n % 2 ? P.sitOut : P.sit); speak(it.say);
+    next.onclick = () => { q.a[it.id] = [...picked]; step(1); }; $('askback').onclick = () => step(-1); $('opts').firstChild.focus({ preventScroll: true }); body.shape && nod(n % 2); speak(it.say);
   }
   const talk = () => ask(TALK, a => { save(o => { o.talk = a; o.talkOn = day(); }); open(false); notes(true); });
   function morning() {

@@ -138,7 +138,7 @@ def paint(Z,im,J,K_):
     if 'bake' in K_: c=K_['bake'](P,c,Z)
     rg=noise(Z,.8,11); wk=K_.get('weave',1.); wv=1+wk*(.022*rg+.006*noise(Z,18,12)); sh=(.80+.20*ao) if wk==1 else .88+.12*ao; line=lambda f,at,w: np.exp(-((f-at)/w)**2); on=lambda c,a,k: c*(1-k[...,None])+a*k[...,None]
     # socks: knitted ribs
-    k=S(-.0024,-.0012,np.maximum(fk,np.minimum(cuff(J)+.02-y,np.where(arm>.2,-1,1)))); j=np.where(x>0,1,-1); an=np.arctan2((x*j-J['foot.L'][0]),z-J['foot.L'][2]); rib=np.sin(an*44); SKIN*=1-k; c=on(c,COL['sock']*((1+.030*rib)*sh)[...,None],k); rough=on(rough[...,None],.88,k)[...,0]; H=np.where(k>.5,.45*rib,H)
+    k=S(-.0024,-.0012,np.maximum(fk,np.minimum(cuff(J)+.02-y,np.where(arm>.2,-1,1))))*(0 if 'bare' in K_ else 1); j=np.where(x>0,1,-1); an=np.arctan2((x*j-J['foot.L'][0]),z-J['foot.L'][2]); rib=np.sin(an*44); SKIN*=1-k; c=on(c,COL['sock']*((1+.030*rib)*sh)[...,None],k); rough=on(rough[...,None],.88,k)[...,0]; H=np.where(k>.5,.45*rib,H)
     # the top, with a panel seam at each side
     k=S(.0010,.0022,ft); a=COL['top']*(wv*sh)[...,None]; sh_=J['upperarm01.L'][1]; a=over(a,a*[.70,.70,.73],dip*(.20+.42*S(sh_-.16,sh_-.11,y)));   # the cloth is opaque: only the big shapes show
     lowr=S(.03,.0,y-J['spine01'][1]-.03); a=a if 'wrap' in K_ else over(a,a*.7,.4*line(ft,.0125,.0006)); X=J['upperarm01.L'][0]; pn=ax-(np.where(y>hemline(J)+.052,0,9) if 'wrap' in K_ else (.052+.175*np.clip(y-J['spine02'][1],0,1)**1.2) if K_['crop'] else (X*.68-.10*np.clip(J['spine02'][1]-y,-.1,.2))); a=over(a,a*.62,.55*line(pn,0,.0011)*S(.012,.016,ft)*lowr); H=np.where(k>.5,-.5*line(pn,0,.0012)*S(.012,.016,ft)*lowr,H)

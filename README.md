@@ -22,10 +22,11 @@ The trainer works as a mirror: "your right" is the right-hand side of the screen
 
 ## The sleep pages
 
-Sayo, who sits, guides them. They are for a person who wakes in the night and cannot get back to sleep.
+Sayo guides them. She has two figures, one that sits and one that stands, each with moves of its own, and a switch on her page changes between them. They are for a person who wakes in the night and cannot get back to sleep.
 
 - **I'm awake now**: a black page with a few ember-coloured words, which go away by themselves. It shows no time and counts nothing. The recordings in `public/sound/night` go on playing when a phone is locked. After two tries, or for somebody who is wide awake, it offers to leave the bed: a very dim room, slow and open-ended, until "I feel sleepy" is pressed.
-- **Wind down**, **By day** and **Small lessons**: movement, breathing and advice, mixed.
+- Sitting: **Wind down** and **By day**. Standing: **Evening break**, the three-minute breaks of an evening study, and **Slow moves**, easy flowing moves in the manner of tai chi. Both sets mix movement, breathing and advice.
+- **Small lessons**: one idea each, told sitting or standing.
 - **What wakes me?**: seven questions once, then five each morning. The answers stay in the browser's own storage on that device and are never sent. Patterns are only shown when there are enough nights, always as a hint. Signs that a doctor should hear about always come first. It never names an illness as a finding, and it gives no score.
 - It does not shorten anybody's time in bed (sleep restriction): that part of insomnia therapy needs a check first.
 
@@ -43,7 +44,7 @@ After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the chang
 
 ## Credits and licences
 
-- Sayo (branch `sleep` only) was made from a figure supplied by the owner, made with the tool Modddif. Its licence is still to be confirmed. See `tools/emi/seated/README.md`
+- Sayo (branch `sleep` only) was made from a figure supplied by the owner, made with the tool Modddif. Its licence is still to be confirmed. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
 - Naomi (branches `naomi` and `sleep` only) was made from a figure supplied by the owner. Its source and licence are still to be confirmed.
 - Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
@@ -57,7 +58,6 @@ After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the chang
 
 ## Planned
 
-- For Sayo: moves on the floor and standing, once her clothes for them are agreed
 - Upper back, wrists, hips, winding down and general wellness
 - Golf fitness
 - A phone as the remote for the TV, family room links and a J Games Library card

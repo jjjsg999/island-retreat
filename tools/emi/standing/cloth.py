@@ -1,0 +1,41 @@
+# cloth.py: the picture of the lower shirt and the shorts. The shirt keeps its own cloth: every place takes the colour and the fine relief of the same place on the seated figure, only without the deep shade of the folds that it had there.
+from parts import *; import pickle; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+Z=2048
+def picture(cl,n,n2,X,NT,th,s1,f,ln,cu,rg,log,skin):
+    un=lambda x: x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-12); U,I=cl['U'],cl['I']; NR,NC=X.shape[:2]; HT=1.05*.96
+    # which place of the old cloth lies under each place of the new one
+    ta,R,_=pickle.load(open('st/line.pkl','rb')); th=np.unwrap(th); th=.5*(np.maximum.accumulate(th)+np.minimum.accumulate(th[::-1])[::-1]); th=(th+np.pi)%(2*np.pi)-np.pi   # always onwards round the body, also where the front edge doubles back
+    G=np.stack([np.stack([np.interp(f*S_[-1],S_,L_[:,i]) for i in range(3)],1) for L_,S_ in R],1)*SC+OFF; q=(th-ta[0])/(ta[1]-ta[0]); i0=np.floor(q).astype(int); w=(q-i0)[None,:,None]; G=G[:,i0%len(ta)]*(1-w)+G[:,(i0+1)%len(ta)]*w
+    G[0]=np.stack([np.interp(s1,np.linspace(0,1,2),[0,0])]*3,1)*0+X[0]; dn=un(np.gradient(G,axis=0)); rd=un(np.roll(G,-1,1)-np.roll(G,1,1))
+    H=int((ln.max()/HT+.004)*Z)+4; vj=lambda j: (f[j]*ln/HT+.004)*Z   # the band of the picture that is the shirt
+    yy,xx=np.mgrid[0:H,0:Z]; uc=(xx+.5)/Z*NC; c0=np.floor(uc).astype(int)%NC; c1=(c0+1)%NC; a=(uc-np.floor(uc)); l_=ln[c0]*(1-a)+ln[c1]*a; r=np.clip(((yy+.5)/Z-.004)*HT/l_,0,1)*(NR-1); r0=np.minimum(np.floor(r).astype(int),NR-2); b_=r-r0
+    def grab(V): return ((V[r0,c0]*(1-a)[...,None]+V[r0,c1]*a[...,None])*(1-b_)[...,None]+(V[r0+1,c0]*(1-a)[...,None]+V[r0+1,c1]*a[...,None])*b_[...,None])
+    q=grab(G).reshape(-1,3); fd=un(grab(dn)).reshape(-1,3); fr=un(grab(rd)).reshape(-1,3); depth=(r/(NR-1)*l_)
+    o=np.load('m1.npz'); OP,OT=o['P']*SC+OFF,o['T']; k=(OP[OT][:,:,1].min(1)<L(-.12))&(o['side']==0); C_=o['C']; k&=(C_[:,0]-C_[:,2]<.12); OT=OT[k]; idx=np.where(k)[0]; UV0=np.load('m0.npz')['UV']; n0=len(UV0); ON=normals(OP,o['T']); I0=cv2.imread('im0.png')[...,::-1].astype(np.float32)/255; I1=cv2.imread('im1.png')[...,::-1].astype(np.float32)/127.5-1
+    bv=BVHTree.FromPolygons([Vector(v) for v in OP],OT.tolist()); fi=np.empty(len(q),int); h=np.empty((len(q),3))
+    for i,p in enumerate(q.tolist()): g=bv.find_nearest(p); h[i]=g[0]; fi[i]=g[2]
+    log('old cloth found'); A,B_,C1=(OP[OT[fi,i]] for i in range(3)); v0,v1,v2=B_-A,C1-A,h-A; d00,d01,d11,d20,d21=(v0*v0).sum(1),(v0*v1).sum(1),(v1*v1).sum(1),(v2*v0).sum(1),(v2*v1).sum(1); den=np.maximum(d00*d11-d01*d01,1e-18); v=(d11*d20-d01*d21)/den; w=(d00*d21-d01*d20)/den; e=np.clip(np.stack([1-v-w,v,w],1),0,1); e/=e.sum(1,keepdims=True)
+    fo=idx[fi]; real=fo<n0; fu=np.where(real,fo,0); uv=(UV0[fu]*e[...,None]).sum(1); D=I0.shape[0]; pick=lambda im: cv2.remap(im,(uv[:,0]*D-.5).reshape(H,Z).astype(np.float32),(uv[:,1]*D-.5).reshape(H,Z).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    col=pick(I0); nm=pick(I1).reshape(-1,3); bad=~real.reshape(H,Z); lum=col.mean(-1); white=np.median(col[(lum>.72)&~bad],0); print('cloth colour',white.round(3)); col[bad]=white
+    A_=UV0[fu]; du1,du2=A_[:,1]-A_[:,0],A_[:,2]-A_[:,0]; det=du1[:,0]*du2[:,1]-du2[:,0]*du1[:,1]; det=np.where(np.abs(det)<1e-14,1e-14,det); Tn=(v0*du2[:,[1]]-v1*du1[:,[1]])/det[:,None]; Bn=-(v1*du1[:,[0]]-v0*du2[:,[0]])/det[:,None]; n_=un((ON[OT[fi]]*e[...,None]).sum(1)); Tn=un(Tn-n_*(Tn*n_).sum(1,keepdims=True)); Bn=un(Bn-n_*(Bn*n_).sum(1,keepdims=True)); nm=nm.copy(); nm[bad.ravel()]=[0,0,1]; wn=un(Tn*nm[:,[0]]+Bn*nm[:,[1]]+n_*np.maximum(nm[:,[2]],.3))
+    fr_=un(fr-n_*(fr*n_).sum(1,keepdims=True)); fd_=un(fd-n_*(fd*n_).sum(1,keepdims=True)-fr_*(fd*fr_).sum(1,keepdims=True)); N_=np.stack([(wn*fr_).sum(1),-(wn*fd_).sum(1),(wn*n_).sum(1)],-1).reshape(H,Z,3)
+    # the light and shade of the old folds goes, the cloth itself stays
+    wrap=lambda I,s: cv2.GaussianBlur(np.concatenate([I[:,-200:],I,I[:,:200]],1),(0,0),s,borderType=cv2.BORDER_REPLICATE)[:,200:-200]
+    lum=np.maximum(col.mean(-1),.05).astype(np.float32); wide=wrap(lum,26); det=np.clip(lum/wide,.84,1.07)**.8; big=np.clip(wide/white.mean(),.80,1.04)**.30; ang=np.abs(np.degrees(np.interp(uc[0],np.arange(NC+1),np.unwrap(np.r_[th,th[:1]])))); ang=np.abs((ang+180)%360-180)[None]
+    # in front the cloth lay crumpled in her lap: from there on the lines of the front edge and an even cloth go on downwards. Under the arms the sleeves had torn it
+    fr_a=S(92,80,ang); y1=int((.062/HT+.004)*Z); y2=int((.078/HT+.004)*Z); go=(S(y1,y2,yy[:,0])[:,None]*fr_a); torn=S(78,88,ang)*S(128,118,ang); flat=lambda V: np.repeat(V[y1-14:y1+1].mean(0,keepdims=True),H,0); mid=S(22,14,ang); D2=flat(det); D2=D2*mid+1*(1-mid); B2=flat(big); B2=.5*B2+.5; N2=flat(N_)*mid[...,None]; N2[...,2]=1
+    det=det*(1-go)+D2*go; big=big*(1-go)+B2*go; N_=N_*(1-go[...,None])+N2*go[...,None]; det=det*(1-torn)+torn; big=big*(1-torn)+.985*torn; tn=torn[...,None]; N_=N_*(1-tn)+np.array([0,0,1.])*tn
+    # the button is there a second time, as it was
+    c_=det[:int(.062/HT*Z)]; mm=np.where(ang[0]<16)[0]; g_=np.abs(c_[:,mm]-1).sum(0); cx=int(np.interp(0,np.sort(np.interp(uc[0][mm],np.arange(NC+1),np.unwrap(np.r_[th,th[:1]]))),mm)); yb=int((.0475/HT+.004)*Z); print('button near',cx,yb); BTN=(cx,yb)
+    im0=cv2.imread(mh.HERE+'out/sayo-head_color.webp')[...,::-1].astype(np.float32)/255; ru=cu['U'][rg]; rc=np.stack([im0[np.clip((ru[:,1]*im0.shape[0]).astype(int),0,im0.shape[0]-1),np.clip((ru[:,0]*im0.shape[1]).astype(int),0,im0.shape[1]-1)][:,i] for i in range(3)],1); s_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[cu['P'][rg],cu['P'][rg][:1]],axis=0),axis=1))]; s_/=s_[-1]; edge=np.stack([np.interp((np.arange(Z)+.5)/Z,s_,np.r_[rc[:,i],rc[:1,i]]) for i in range(3)],1)[None].astype(np.float32); edge=wrap(edge.repeat(9,0),1.5)[4:5]
+    near=S(.050,.0,depth)[...,None]; even=white*(det*big)[...,None]; full=even*(1-near)+edge*(near*.65+.35*near*np.clip(det,.9,1.05)[...,None]); N_[...,:2]=np.clip(N_[...,:2]*.85,-.55,.55)
+    # the hem: a turned edge with one line of stitches
+    left=l_-depth; st=np.exp(-((left-.0085)/.0007)**2)*(.75+.25*np.sin(xx/Z*1050*2*np.pi/2.6)); full*=(1-.16*st)[...,None]; full*=(1-.05*S(.0095,.0085,left))[...,None]; N_[...,1]+=.35*np.exp(-((left-.0098)/.0008)**2)-.35*np.exp(-((left-.0074)/.0008)**2)
+    CC=np.tile(white.astype(np.float32),(Z,Z,1)); NN=np.zeros((Z,Z,3),np.float32); NN[...,2]=1; CC[:H]=full; NN[:H]=N_
+    # light that does not reach under the folds, under the edge of the shirt and between the legs
+    SB,ST,sa=skin; t=ST[(sa[ST].max(1)<.05)&(SB[ST][:,:,1].max(1)<LEG+.03)]; mesh=(np.concatenate([cl['P'],SB]),np.concatenate([I,t+len(cl['P'])])); out=cl['P'].copy(); ao=light(cl['P'],cl['N'],mesh,.075,40,push=.0018); log('shade')
+    k=np.zeros(len(U),bool); k[n:n2]=True; ts=I[k[I].all(1)]; im,hit=raster(Z,U,ts,[cl['P'],cl['N'],ao[:,None]]); im=spread(im,hit); y0=int((U[n:n2,1].min()-.006)*Z); y=im[...,1]; low=y-LEG-.004*S(.02,.14,np.abs(im[...,0])); st=np.exp(-((low-.0125)/.0007)**2); r_=np.random.default_rng(4); weave=noise(Z,.9,11); seam_=np.exp(-((im[...,2]-(-.052))/.0009)**2)*S(.55,.75,np.abs(im[...,3]))
+    a_=np.clip(im[...,6],0,1); s_=np.tile(white.astype(np.float32),(Z,Z,1))*(1+.008*weave+.010*noise(Z,22,5))[...,None]*(1-.16*st-.10*seam_)[...,None]*(1-(1-a_)[...,None]*np.array([.42,.46,.50])); CC[y0:]=s_[y0:]; hN=(-.5*st-.45*seam_).astype(np.float32); gx=cv2.Sobel(hN,cv2.CV_32F,1,0,scale=1/8); gy=cv2.Sobel(hN,cv2.CV_32F,0,1,scale=1/8); NN[y0:]=np.stack([-gx,gy,np.ones_like(gx)],-1)[y0:]
+    # the shade of the shirt's own folds
+    out_=I[(I<n).all(1)]; pu=U[:n]; kk=np.zeros(len(U),bool); kk[:len(rg)+1+(NR-1)*(NC+1)]=True; im2,h2=raster(Z,U,I[kk[I].all(1)],[ao[:,None]]); a2=spread(im2,h2)[:H,:,0]; a2=wrap(a2.astype(np.float32),5); CC[:H]*=1-((1-a2)*S(0,.05,depth))[...,None]*np.array([.36,.40,.44],np.float32)
+    NN/=np.linalg.norm(NN,axis=-1,keepdims=True); CC[-90:,-90:]=white*[.68,.64,.60]; NN[-90:,-90:]=[0,0,1]; used=int(np.ceil(U[:n2,1].max()*Z))+4; print('picture height used',used); ro=np.full((Z,Z),.80,np.float32); return np.clip(CC,0,1).astype(np.float32),ro,(NN*.5+.5).astype(np.float32)

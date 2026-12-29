@@ -3,8 +3,8 @@ import { slug } from './sessions.js';
 import { LENGTHS } from './lengths.js';
 const read = (k, d) => { try { const v = localStorage.getItem('ir.' + k); return v === null ? d : +v; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem('ir.' + k, v); } catch { /* private window */ } };
 export const LEVELS = { voice: read('voice', 1), music: read('music', .7), garden: read('garden', .6) };
-// Emi and Naomi speak with Hana's voice.
-const VOICE = { emi: 'woman', naomi: 'woman' }, spoken = who => VOICE[who] || who;
+// Emi and Naomi speak with Hana's voice, and Sayo has one voice, sitting or standing.
+const VOICE = { emi: 'woman', naomi: 'woman', 'sayo-stand': 'sayo' }, spoken = who => VOICE[who] || who;
 const MUSIC = 128, GARDEN = 47, WATER = 64; let dark = 0, tune = 1, water = null, ac = null, bus = {}, clips = {}, now = null, loops = {}, duck = null, ready = null;
 const load = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n)));
 export const sound = {

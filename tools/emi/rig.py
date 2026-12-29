@@ -50,7 +50,7 @@ def write(f,parts,J,PAR,**extra):
         d=dict(pos=put(q,'int16'),nor=put(n,'int8'),uv=put(np.c_[U[:,0],1-U[:,1]].astype(np.float32),'float32'),bi=put(top.astype(np.uint8),'uint8'),bw=put(b.astype(np.uint8),'uint8'),ix=put(I.astype(np.uint16).ravel(),'uint16'))
         for m in('blink','breath'):
             if m in p: z=np.zeros((len(P),4),np.int16); z[:,:3]=np.round(np.clip(p[m]/.04,-1,1)*32767); d[m]=put(z,'int16')
-        for m in ('arms','legs'):   # only the points that move: which, and how far for each place of the arm or the leg, in steps of .08/32767 metre
-            if m in p: z=np.asarray(p[m]).reshape(len(P),-1); j=np.where(np.abs(z).max(1)>2e-4)[0]; d[m+'Ix']=put(j.astype(np.uint16),'uint16'); d[m]=put(np.round(np.clip(z[j]/.08,-1,1)*32767).astype(np.int16),'int16'); print(m,len(j),'points')
+        for m in ('arms','legs'):   # only the points that move: which, and how far for each place of the arm or the leg, in steps of .08/32767 metre, or far/32767 when a part has to go further
+            if m in p: z=np.asarray(p[m]).reshape(len(P),-1); j=np.where(np.abs(z).max(1)>2e-4)[0]; d[m+'Ix']=put(j.astype(np.uint16),'uint16'); far=p.get('far',.08); d[m]=put(np.round(np.clip(z[j]/far,-1,1)*32767).astype(np.int16),'int16'); print(m,len(j),'points, most',np.abs(z).max().round(3)); d.update({} if far==.08 else dict(far=far))
         H[k]=d; print(k,len(P),'points',len(I),'triangles')
     head=json.dumps(dict(bones=[[b,PAR[b],[round(float(x),5) for x in J[b]]] for b in names],parts=H,**extra),separators=(',',':')).encode(); head+=b' '*((-len(head))%4); a=b'BODY'+struct.pack('<I',len(head))+head+blob; open(f,'wb').write(a); import gzip; open(f+'z','wb').write(gzip.compress(a,9,mtime=0)); print(f,round((8+len(head)+len(blob))/1e6,2),'MB')
