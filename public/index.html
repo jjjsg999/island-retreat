@@ -16,7 +16,7 @@
 <div id="shade" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 
-<main id="home" hidden>
+<main id="home" class="panel" hidden>
   <header><h1>Island Retreat</h1><p id="lead">What would you like today?</p></header>
   <div id="goals" class="cards" role="group" aria-labelledby="lead"></div>
   <p id="soon">Upper back, hips and golf fitness are coming next.</p>
@@ -30,6 +30,21 @@
   </div>
 </main>
 
+<main id="sleep" class="panel" hidden>
+  <header><h1>Sleep</h1><p id="sleeplead"></p></header>
+  <div id="sleepcards" class="cards" role="group" aria-labelledby="sleeplead"></div>
+  <div id="lessons" class="cards small" role="group" aria-label="Small lessons" hidden></div>
+  <div class="foot"><button id="sleepback" class="quiet">Back</button><button id="soundbtn2" class="quiet" aria-haspopup="dialog">Sound</button></div>
+</main>
+
+<main id="ask" class="panel" hidden>
+  <div id="dots" role="img"></div><h2 id="askhead" aria-live="polite"></h2><p id="askmany">Choose as many as you like.</p>
+  <div id="opts" role="group" aria-labelledby="askhead"></div>
+  <div class="foot"><button id="askback" class="quiet">Back</button><button id="asknext" class="go"></button></div>
+</main>
+
+<main id="night" hidden><h2 id="nighthead" aria-live="polite"></h2><p id="nightsmall"></p><div id="nightopts" role="group" aria-labelledby="nighthead"></div></main>
+
 <section id="play" hidden>
   <div id="top"><span id="title"></span><span id="bar" aria-hidden="true"><i></i></span><button id="hold" class="quiet">Pause</button></div>
   <div id="ring" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="edge" cx="100" cy="100" r="92"/><circle class="fill" cx="100" cy="100" r="92"/></svg><span><b></b><small></small></span></div>
@@ -38,6 +53,8 @@
 
 <dialog id="rest"><h2>Paused</h2><p id="resttext">Take your time.</p><button class="go" data-do="on">Carry on</button><button data-do="again">Start this pose again</button><button data-do="next">Next pose</button><button data-do="home">Finish</button></dialog>
 <dialog id="done"><h2 id="donehead">Well done</h2><p id="donetext"></p><button class="go" data-do="home">Back to the start</button><button data-do="again">Do it again</button><button data-do="felt" data-felt="better" hidden>Better</button><button data-do="felt" data-felt="same" hidden>About the same</button><button data-do="felt" data-felt="worse" hidden>Worse</button></dialog>
+<dialog id="rested"><h2 id="restedhead"></h2><p id="restedtext"></p><p id="restedsrc" class="fine"></p><button id="resteddark" class="go">Make the screen dark</button><button id="restednext" class="go">Next lesson</button><button id="restedback">Back</button></dialog>
+<dialog id="notes"><h2>Your nights</h2><div id="notesbody"></div><button class="go" data-do="close">Close</button></dialog>
 <dialog id="now"><h2 id="nowname"></h2><p>How is it today?</p><button data-do="show">I want to prevent it</button><button data-do="show">A mild ache I know well</button><button data-do="sharp">New, sharp or severe</button></dialog>
 <dialog id="course"><h2 id="coursehead"></h2><p id="coursetext"></p><button class="go" data-do="start">Start</button><button data-do="close">Not now</button><p class="fine">Move slowly, and stop if anything hurts. If you are pregnant, injured or have a health condition, check with your doctor first.</p><h3>What you will do</h3><ol id="courselist"></ol><button id="srcmore" type="button" aria-expanded="false" aria-controls="sources"></button><div id="sources" hidden><ul id="srclist"></ul><p class="fine">The mix and the timing are our own, and none of these organisations endorses this app.</p></div></dialog>
 <dialog id="care"><h2 id="carehead"></h2><p id="careintro"></p><p id="caretext"></p><ul id="carelist"></ul><p id="caremore"></p><p class="fine">If an ache has not eased after six weeks, see a doctor or a physiotherapist.</p><button class="go" data-do="close">OK</button></dialog>

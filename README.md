@@ -7,6 +7,8 @@ Sister to Island Resort.
 |---|---|
 | `public/js/sessions.js` | What the trainer does and says, step by step. Start here to change a session |
 | `public/js/courses.js` | The desk courses (neck, tension headache, lower back, shoulder), with the source of every exercise |
+| `public/js/sleep.js` | The sleep pages: what Sayo says and does, the lessons, the questions, what she notices, and the scripts of the night recordings, each with its source |
+| `public/js/sleepui.js` | How the sleep pages work: her menu, the questions, the notes and the dark page |
 | `public/js/poses.js` | The body shapes, as plain numbers |
 | `public/js/figure.js` | Turns a shape into the turn of every joint. Feet and hands are places to be, so planted feet stay planted |
 | `public/js/player.js` | Moves from one shape to the next, in time with the breathing ring |
@@ -18,6 +20,15 @@ Sister to Island Resort.
 
 The trainer works as a mirror: "your right" is the right-hand side of the screen. On the mat, seen from the side, right and left are the trainer's own.
 
+## The sleep pages
+
+Sayo, who sits, guides them. They are for a person who wakes in the night and cannot get back to sleep.
+
+- **I'm awake now**: a black page with a few ember-coloured words, which go away by themselves. It shows no time and counts nothing. The recordings in `public/sound/night` go on playing when a phone is locked. After two tries, or for somebody who is wide awake, it offers to leave the bed: a very dim room, slow and open-ended, until "I feel sleepy" is pressed.
+- **Wind down**, **By day** and **Small lessons**: movement, breathing and advice, mixed.
+- **What wakes me?**: seven questions once, then five each morning. The answers stay in the browser's own storage on that device and are never sent. Patterns are only shown when there are enough nights, always as a hint. Signs that a doctor should hear about always come first. It never names an illness as a finding, and it gives no score.
+- It does not shorten anybody's time in bed (sleep restriction): that part of insomnia therapy needs a check first.
+
 ## How the parts were made
 
 Everything in `public/people`, `public/room` and `public/sound` comes from the scripts in `tools/`. They were run in Claude's workspace, so some paths in them point there.
@@ -26,13 +37,14 @@ Everything in `public/people`, `public/room` and `public/sound` comes from the s
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures.
 - `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), and the music, stream and bell (`music.py`).
 
-After changing the words in `sessions.js` or `courses.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, then `pack.py`. Each sound file is named after its sentence.
+After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, then `pack.py`. For the night recordings also `scripts.mjs`, then `night.py`. Each sound file is named after its sentence.
 
-`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps. `node tests/strip.cjs out.jpg tree woman 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
+`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, and `node tests/sleep.cjs` does the same for the sleep pages. `node tests/strip.cjs out.jpg tree woman 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
 
 ## Credits and licences
 
-- Naomi (branch `naomi` only) was made from a figure supplied by the owner. Its source and licence are still to be confirmed.
+- Sayo (branch `sleep` only) was made from a figure supplied by the owner, made with the tool Modddif. Its licence is still to be confirmed. See `tools/emi/seated/README.md`
+- Naomi (branches `naomi` and `sleep` only) was made from a figure supplied by the owner. Its source and licence are still to be confirmed.
 - Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
@@ -45,6 +57,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 
 ## Planned
 
-- Lower back next, which needs floor exercises, then upper back, wrists, hips, winding down and general wellness
+- For Sayo: moves on the floor and standing, once her clothes for them are agreed
+- Upper back, wrists, hips, winding down and general wellness
 - Golf fitness
 - A phone as the remote for the TV, family room links and a J Games Library card

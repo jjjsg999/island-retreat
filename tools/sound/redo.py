@@ -1,8 +1,9 @@
 # redo.py : clean starts. Sentences that begin with an S can come out with a faint "uh" before it. This cuts that away.
 # Run it after voice.py and before hear.py.
 import json, numpy as np, soundfile as sf
-for who in ('woman', 'man'):
-    for s, t in json.load(open('lines.json')):
+L = json.load(open('lines.json'))
+for who in L:
+    for s, t in L[who]:
         if not t.lower().startswith('s'): continue
         f = f'wav/{who}/{s}.wav'; a, r = sf.read(f); n = int(r * .01); c = []
         for i in range(30):

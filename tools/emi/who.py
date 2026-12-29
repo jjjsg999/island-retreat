@@ -35,4 +35,6 @@ REN|=dict(file='man',settle=(8,14),waist=(.13,.625,.095),pre=.91,ankle=0.,head_s
  brow=(.4,.8),swell=[(2.8,44,-18,13,9),(-3.2,43,-50,11,15),(2.0,18,12,10,8)],lift=.6,chin=(4.0,-97,19,11),mouth=(-61.8,.04,.24,.10,3.0,.30,143)))
 # Naomi: a finished figure that the owner supplied. Her own upper body and head are used as they are (guest.py); only the tights, socks, shoes and hands are ours. Her shape is not to be changed without asking.
 NAOMI=WOMAN|dict(file='naomi',soft=1,skin='NM',lash=0,kit=dict(crop=1,guest=1,waist=0.,gap=.06,muscle=0,trunk=0.,weave=.25,seat=[.8,1,1.6],reach=.030,leg='2B3338'),face=dict(EMI['face']))
-NAME=os.environ.get('WHO','emi'); ME={'emi':EMI,'woman':HANA,'man':REN,'naomi':NAOMI}[NAME]
+# Sayo: the seated mentor of the sleep pages, a finished figure that the owner supplied (seated/). Only her forearms and hands are ours. Her shape and her clothes are not to be changed without asking.
+SAYO=WOMAN|dict(file='sayo',soft=1,skin='SY',lash=0,kit=dict(crop=1,guest=1,hands=1,waist=0.,gap=.06,muscle=0,trunk=0.,weave=.25,seat=[.8,1,1.6],reach=.030,leg='2B3338',line=lambda x,z: x*0-9.),face=dict(EMI['face']))
+NAME=os.environ.get('WHO','emi'); ME={'emi':EMI,'woman':HANA,'man':REN,'naomi':NAOMI,'sayo':SAYO}[NAME]

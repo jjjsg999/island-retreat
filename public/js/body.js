@@ -3,7 +3,7 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = '29833adf';
+const STAMP = '903d6d20';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
 // The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.
@@ -36,9 +36,9 @@ export async function loadBody(name) {
   }
   // How thick this body is where it meets the mat: from the hip joint back to the seat, and the height of the hips above knees that stand on the mat.
   const deep = (part, y0, y1, x, way, from) => { const a = parts[part].geometry.attributes.position.array; let m = 0; for (let i = 0; i < a.length; i += 3) if (a[i + 1] > y0 && a[i + 1] < y1 && Math.abs(a[i]) < x) m = Math.max(m, (a[i + 2] - from) * way); return m; }, hip = rest.pelvis, knee = rest['lowerleg01.L'], thigh = rest['upperleg01.L'];
-  const fit = { back: deep('body', hip.y - .12, hip.y + .06, .16, -1, hip.z), kneel: deep('body', knee.y - .05, knee.y + .04, .2, 1, knee.z) * .9 + thigh.distanceTo(knee) - (thigh.z - hip.z) * -1 };
+  const fit = head.seat ? {} : { back: deep('body', hip.y - .12, hip.y + .06, .16, -1, hip.z), kneel: deep('body', knee.y - .05, knee.y + .04, .2, 1, knee.z) * .9 + thigh.distanceTo(knee) - (thigh.z - hip.z) * -1 };
   const morph = (k, v) => { for (const o of Object.values(parts)) if (k in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[k]] = v; };
   // How much of each of those shapes a limb needs that points along d, seen from the chest or the hips, with x outwards. The shapes were made for the directions in armsAt and legsAt; the first of these is the resting pose, which needs none.
   const near = (a, b) => Math.exp(-((Math.acos(Math.min(1, Math.max(-1, a.x * b.x + a.y * b.y + a.z * b.z))) / .96) ** 2)), limb = l => { const dirs = (head[l + 'sAt'] || []).map(v => new T.Vector3(...v)), share = solve(dirs.map(a => dirs.map(b => near(a, b)))); return (s, d) => { if (!share) return; const f = dirs.map(v => near(v, d)); for (let j = 1; j < dirs.length; j++) { const w = f.reduce((t, x, i) => t + x * share[i][j], 0); morph(l + s + (j - 1), Math.abs(w) < .015 ? 0 : w); } }; }, arm = limb('arm'), leg = limb('leg');
-  return { arm, leg, group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, tilt: head.tilt, high: head.high, fit };
+  return { arm, leg, group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, seat: head.seat, tilt: head.tilt, high: head.high, fit };
 }

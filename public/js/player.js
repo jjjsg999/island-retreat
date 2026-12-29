@@ -5,7 +5,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 // How the body is held: standing, on the back, on hands and knees, or on one side. Between two of these the picture fades, and the trainer is there already.
 const held = o => !o.low ? 'up' : o.lie ? 'back' : Math.abs(o.pside) > 40 ? o.pside > 0 ? 'left' : 'right' : 'knees'; const DIP = .5;
 export function player() {
-  let from = pose(P.stand), to = pose(P.stand), cur = { ...STAND }, t = 1e9, T = 1, list = [], i = -1, left = 0, on = null, playing = false, breath = 0, idle = 0, clock = 0, blinkAt = 2, blink = 0, b0 = 0, step = null, along = 0, cut = false;
+  let base = P.stand, from = pose(P.stand), to = pose(P.stand), cur = { ...STAND }, t = 1e9, T = 1, list = [], i = -1, left = 0, on = null, playing = false, breath = 0, idle = 0, clock = 0, blinkAt = 2, blink = 0, b0 = 0, step = null, along = 0, cut = false;
   function at(k) { // the shape k of the way along, with the feet picked up and set down one after the other
     const e = ease(k), o = {}; for (const n in STAND) o[n] = lerp(from[n], to[n], e);
     // hands join last and part first
@@ -23,7 +23,11 @@ export function player() {
   const go = n => { i = n; step = list[i]; if (!step) { playing = false; on.done?.(); return; } from = { ...cur }; to = pose(step.p || to); cut = held(from) !== held(to); T = Math.max(Math.abs(to.face - from.face) > 70 ? 2.6 : .01, step.t || 2); t = 0; along = 0; left = step.len; b0 = breath; on.step?.(step, i, cut, !!to.low); };
   return {
     // steps need a length in seconds, worked out beforehand from the words
-    start(steps, handlers, k = 0) { list = steps; on = handlers; playing = true; go(k); }, stop() { playing = false; list = []; step = null; from = { ...cur }; to = pose(P.stand); cut = false; t = from.low ? 1e9 : 0; T = 2.4; },
+    start(steps, handlers, k = 0) { list = steps; on = handlers; playing = true; go(k); }, stop() { playing = false; list = []; step = null; from = { ...cur }; to = pose(base); cut = false; t = from.low && base === P.stand ? 1e9 : 0; T = 2.4; },
+    // outside a session: an easy change of shape
+    go(p) { if (playing) return; from = { ...cur }; to = pose(p); cut = false; t = 0; T = 2.8; },
+    // the shape that this trainer waits in: standing, or sitting on her heels
+    base(p) { base = p; from = to = cur = pose(p); cut = false; t = 1e9; },
     get step() { return step; }, get left() { return left; }, get index() { return i; }, get playing() { return playing; }, jump(n) { go(n); }, get shape() { return cur; }, get dark() { return cut && t < DIP; }, set(p) { from = to = cur = pose(p); t = 1e9; },
     // 0 to 1, how full the ring is, and which way it is going
     get ring() { if (!playing || !step?.b) return null; const k = clamp((step.len - left) / step.len, 0, 1); return { way: step.b, k, full: step.b === 'in' ? soft(k) : 1 - soft(k) }; },

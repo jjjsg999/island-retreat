@@ -1,0 +1,24 @@
+# A finished, seated figure as a mentor: Sayo
+
+Sayo was made from a figure that the owner supplied on 29 December 2026: one closed surface of 100,000 triangles with two pictures, sitting on her heels, without a skeleton. The original file is not in this repository.
+
+**The file carries the name of the tool Modddif. The owner has said that she was not made from a photograph of a real person. Which plan and which licence she was made under is not known here yet. Until the owner has said, she stays on the branch `sleep`, and does not go to `main` or the public address.**
+
+**Her shape and her clothes are the owner's choice. Do not change either without asking.** What is hers: everything that can be seen, except the forearms and hands. What is ours: the joints, and the forearms and hands in her sleeves, in the colour of her own skin. Nothing is under her shirt, and her legs do not move: she only does what can be done sitting. Lying down, standing or going on all fours would need clothes and a body that do not exist, and that is for the owner to decide first.
+
+## The steps
+
+```
+export WORK=/some/folder            # with mpfb2 in it, see ../README.md
+mkdir -p $WORK/sayo && cd $WORK/sayo # the steps leave their files here
+python -I …/seated/dump.py figure.glb
+python …/seated/split.py            # the sleeves had grown together with the shirt: they are cut free, and the holes are closed
+python …/seated/body.py             # our own body with its joints where hers are
+python …/seated/prep.py             # fewer points, and which joint moves which point
+python …/seated/bake.py 3072        # a new flat layout, with her own colours and fine relief
+python …/seated/make.py             # the mentor. Then: node ../arms.cjs sayo, and make.py once more
+cp $WORK/emi/out/sayo* …/public/people/ && node …/tools/people/stamp.mjs
+node tests/seated.cjs out.jpg 960 540 1 0,-.92,1.86 3 sit,sitTiltL,sitSideL
+```
+
+`cuff.py` holds the middle of her arms at some heights, for `split.py`. The numbers in `body.py` (`HER`) and the outlines of the eyes in `make.py` (`EY`) were measured on this one figure. She keeps her own gentle tilt of the head in shapes with `own: 1`.

@@ -31,8 +31,24 @@ const mat = {
   // standing, hands on the back of the hips
   hipsHeld: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3 }, backBend: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3, pp: -7, cp: -27, hp: -9, pz: .030 }
 };
+// ---- the seated mentor: she sits on her heels and faces the room. Her hands rest on her thighs unless a shape says otherwise ----
+const lap = (z = .146, x = .052, y = .008) => ({ ...reach('L', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]), ...reach('R', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]) }), sit = { low: 1, own: 1, curl: 10, ...lap() }, still = { ...sit, own: 0 };
+const up = { Lto: 0, Rto: 0 }, meets = { ...up, Lup: 38, Rup: 38, Lfwd: 50, Rfwd: 50, Lbend: 105, Rbend: 105, meet: 1, mx: .0125, my: -.112, mz: .135, point: 78 };
+// a hand on the floor beside her, and one on the chest or the belly
+const beside = s => reach(s, 2, [.215, .014, -.045], [0, -1, 0], [.55, 0, .85], [1, .1, -.8]), chest = s => reach(s, 0, [.012, -.120, .088], [0, .10, -1], [-1, .12, .10], [.9, -.5, .2]), belly = s => reach(s, 0, [.010, -.285, .102], [0, .05, -1], [-1, -.05, .06], [1, -.35, -.2]);
+const seat = {
+  sit, still, sitIn: { ...sit, cp: -4, hp: -2, shr: 3 }, sitOut: { ...sit, cp: 3, hp: 5 },
+  handsIn: { ...still, own: .5, ...chest('R'), ...belly('L'), cp: -3, hp: 0, shr: 2, curl: 8 }, handsOut: { ...still, own: .5, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
+  sitTiltL: { ...still, hside: 27, hyaw: 2 }, sitTurnL: { ...still, hyaw: 46, hp: 1 }, sitNape: { ...still, hp: 27, cp: 5 },
+  shrug: { ...still, shr: 20, hp: 3, curl: 64 }, drop: { ...still, shr: -3, hp: 4, cp: 2 }, fists: { ...still, curl: 78 },
+  sitSideL: { ...still, ...beside('L'), Rto: 0, Rup: 172, Rfwd: 4, Rbend: 30, Rpalm: 30, cside: 23, hside: 7, cp: -1 },
+  sitTwistL: { ...still, cyaw: 30, hyaw: 24, ...reach('R', 3, [-.030, .010, .140], [0, -1, .16], [-.35, -.16, 1], [1, .05, -.55]), ...reach('L', 2, [.170, .014, -.150], [0, -1, 0], [.8, 0, -.5], [.8, .1, -1]) },
+  sitFold: { ...still, ...lap(.205, .050, -.006), cp: 30, hp: 18 }, sitOpen: { ...still, cp: -13, hp: -12, prt: -11, ...reach('L', 2, [.165, .014, -.165], [0, -1, 0], [.45, 0, -.9], [.7, .1, -1]), ...reach('R', 2, [.165, .014, -.165], [0, -1, 0], [.45, 0, -.9], [.7, .1, -1]) },
+  sitReach: { ...still, ...up, Lup: 168, Rup: 168, Lfwd: 10, Rfwd: 10, Lbend: 12, Rbend: 12, cp: -3, hp: -4 }, sitWide: { ...still, ...up, Lup: 84, Rup: 84, Lfwd: 14, Rfwd: 14, Lbend: 14, Rbend: 14, curl: 7, cp: -4, hp: -3 },
+  sitPalms: { ...still, ...meets }, sitBow: { ...still, ...meets, cp: 16, hp: 13 }
+};
 export const P = {
-  stand: {},
+  stand: {}, ...seat,
   // ---- deep breathing: hands low at the belly, arms float up and out ----
   breatheOut: { Lup: 15, Rup: 15, Lfwd: 46, Rfwd: 46, Lbend: 58, Rbend: 58, Lel: 8, Rel: 8, Lpalm: -62, Rpalm: -62, curl: 10 },
   breatheIn: { Lup: 60, Rup: 60, Lfwd: 30, Rfwd: 30, Lbend: 26, Rbend: 26, Lpalm: -46, Rpalm: -46, curl: 7, spread: 3, cp: -3, hp: -4 },

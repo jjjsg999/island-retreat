@@ -104,12 +104,13 @@ def make(B,W,J,Z,log,AD):
         v,u,t=weld(q,uv); return {k:x[v] for k,x in C_.items()}|{'U':np.c_[u[:,0],1-u[:,1]],'uo':u},t
     G1,t1=group((0,),True); G2,t2=group((2,3,4,5),False); n=len(G1['P']); A_={k:np.concatenate([G1[k],G2[k]]) for k in G1}; t=np.concatenate([t1,t2+n]); ft,fl,fk=fields(A_['P'],J,A_['a'][:,0],A_['N'],K_)
     parts=[]; col=lambda k: dict(P=A_[k],N=A_['N'+k],U=A_['U'],W=A_['W'],D=A_['D'])
-    parts.append(hem(*clip(t,col('L'),fl),.0020)); parts.append(clip(t,col('K'),fk))
+    hands="hands" in K_   # only the hands and forearms are made here
+    if not hands: parts.append(hem(*clip(t,col('L'),fl),.0020)); parts.append(clip(t,col('K'),fk))
     if not BARE and not guest:
         # the binding along the edges of the top is a strip of its own, so that its lines are sharp
         TW=.0068+(.010*S(J['upperarm01.L'][1]-.005,J['upperarm01.L'][1]+.012,A_['P'][:,1]) if 'wrap' in K_ else 0.); parts.append(clip(t,col('T'),np.minimum(ft-TW,1 if crop else A_['P'][:,1]-waist(J)+.022))); tb,cb=clip(t,col('T')|{'f':(ft-TW)[:,None]},np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)-.05)); tb,cb=clip(tb,cb,-cb['f'][:,0]); cb['P']=cb['P']+cb['N']*.0008; cb['U']=np.tile(TRIMUV,(len(cb['P']),1)); cb.pop('f'); parts.append(hem(tb,cb,.0028))
     low=A_['P'][:,1]-(cuff(J)+.010); fm=np.maximum(np.maximum(np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)+.022),fl),np.where(A_['a'][:,0]>.2,-1,-low)); skin_=dict(P=A_['P'],N=A_['N'],U=A_['U'],W=A_['W'],D=A_['D']); parts.append(clip(t,skin_,K_['guest'](A_['P'])) if guest else clip(t,skin_,.0032-fm) if 'wrap' in K_ else tidy(t[~(fm[t].min(1)>.0055)],skin_))   # skin that goes on far under the cloth would come through it when a limb moves
-    for s,g in (('L',1),('R',-1)): parts.append(shoe.make(B,legw,J,s,g,KEEP,TRIMUV))
+    for s,g in (('L',1),('R',-1)) if not hands else (): parts.append(shoe.make(B,legw,J,s,g,KEEP,TRIMUV))
     n=0; P={k:[] for k in 'PNUWD'}; I=[]
     for a,c in parts: I.append(a+n); n+=len(c['P']); [P[k].append(c[k]) for k in P]
     part={k:np.concatenate(v) for k,v in P.items()}; part['I']=np.concatenate(I); log('body',len(part['P']))
@@ -146,5 +147,5 @@ def paint(Z,im,J,K_):
     # the tights: a wide waistband and a side stripe
     k=S(-.0024,-.0012,fl); a=COL['leg']*(wv*sh)[...,None]; a=over(a,a*1.22,.5*np.clip(-dip+.35,0,1)*bool(K_['muscle'])); a=over(a,a*.62,.55*dip*(1 if wk==1 else .6)); wy=waist(J); up=S(J['upperleg01.L'][1]-.06,J['upperleg01.L'][1],y); bd=.066+.010*np.cos(np.clip(x/.13,-1,1)*np.pi); wb=line(fl,bd,.0010)*up
     hipz=np.interp(y,[J['foot.L'][1],J['lowerleg01.L'][1],J['upperleg01.L'][1],wy],[J['foot.L'][2]-.005,J['lowerleg01.L'][2]-.012,J['upperleg01.L'][2]-.012,J['spine04'][2]+.03]); outw=np.where(x>0,N[...,0],-N[...,0]); st=np.abs(z-hipz); so=S(.35,.6,outw); sm=so*line(st,.0,.0008)*np.where(up>0,S(bd,bd+.002,fl),1); a=over(a,a*.62,.75*sm); a=over(a,a*.5,.8*wb); a=over(a,a*1.25,.35*line(fl,bd+.0025,.0009)*up); a=over(a,a*.6,.6*line(fl,.013,.0008)); SKIN*=1-k; c=on(c,a,k); rough=rough*(1-k)+(.72 if wk==1 else .60)*k; H=np.where(k>.5,-.7*wb-.5*line(fl,.013,.001)-.5*sm,H)
-    H=(H+.03*wk*rg*np.maximum(S(0,.001,ft),S(0,.001,fl))).astype(np.float32); q=int(.03*Z); u_,v_=(TRIMUV*Z).astype(int); c[v_-q:v_+q,u_-q:u_+q]=COL['trim']; rough[v_-q:v_+q,u_-q:u_+q]=.8; SKIN[v_-q:v_+q,u_-q:u_+q]=0; H[v_-q:v_+q,u_-q:u_+q]=0; c0=c.copy(); shoe.paint(Z,c,rough,H,ME['kit']['leg']); SKIN[np.abs(c-c0).sum(-1)>0]=0
+    H=(H+.03*wk*rg*np.maximum(S(0,.001,ft),S(0,.001,fl))).astype(np.float32); q=int(.03*Z); u_,v_=(TRIMUV*Z).astype(int); c[v_-q:v_+q,u_-q:u_+q]=COL['trim']; rough[v_-q:v_+q,u_-q:u_+q]=.8; SKIN[v_-q:v_+q,u_-q:u_+q]=0; H[v_-q:v_+q,u_-q:u_+q]=0; c0=c.copy(); "hands" in K_ or shoe.paint(Z,c,rough,H,ME["kit"]["leg"]); SKIN[np.abs(c-c0).sum(-1)>0]=0
     s=2048/Z; gx=cv2.Sobel(H,cv2.CV_32F,1,0,scale=1/8)/s; gy=cv2.Sobel(H,cv2.CV_32F,0,1,scale=1/8)/s; k=.8; n=np.stack([-gx*k,gy*k,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); return np.clip(c,0,1),rough.astype(np.float32),(n*.5+.5).astype(np.float32)

@@ -3,6 +3,7 @@
 - Never push to `main` or publish to the main address without the owner's clear yes. Pushing another branch gives a test link.
 - Hana, Emi and Ren are our own, built by `tools/emi` from the public domain MakeHuman body. (On the branch `yoga`, Hana and Ren are still Microsoft Rocketbox people, MIT, notice in `public/people/LICENSE.txt` there.) Photographs of athletes teach proportions and clothes only: never a real person's face, name, club or brand. The inn, the names, the music and the words are original. No game or film characters, no Nintendo names, characters, art or music, and no real hotel's name, logo or photographs.
 - Naomi comes from a figure that the owner supplied (`tools/emi/guest`). Never change her shape without the owner's yes. She stays on the branch `naomi` until the owner has said where the figure comes from and that its licence allows it.
+- Sayo, the seated mentor of the sleep pages, comes from a figure that the owner supplied (`tools/emi/seated`). Never change her shape or her clothes without the owner's yes. She only does what can be done sitting. She stays on the branch `sleep` until the owner has said what the licence of the figure allows.
 - Emi keeps her present body until the owner asks for a change.
 - No weight, BMI, body score or "fitness age" anywhere.
 - Yoga needs no phone, sensor or board, and gives no score.
@@ -10,4 +11,5 @@
 - The phone is never carried in a pocket.
 - The trainer mirrors the player: when the words say "your right", the trainer moves to the right-hand side of the screen. On the mat, seen from the side, right and left are the trainer's own.
 - Every exercise in `public/js/courses.js` names a real source. Golf uses TPI and SuperSpeed only, and stays off the public address until both agree in writing.
-- After changing words in `public/js/sessions.js` or `public/js/courses.js`, record them again and run `tools/sound/hear.py`.
+- The sleep pages encourage and never alarm. No diagnosis, no score, no clock on the dark page, nothing bright at night. What a doctor should hear about comes first and is said calmly. The answers stay on the device: never send them anywhere. What is said about sleep in `public/js/sleep.js` names a real source.
+- After changing words in `public/js/sessions.js`, `public/js/courses.js` or `public/js/sleep.js`, record them again and run `tools/sound/hear.py`.
