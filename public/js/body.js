@@ -6,9 +6,11 @@ const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: In
 const STAMP = '8d278358';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
+// The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.
+const file = async name => { const zip = 'DecompressionStream' in globalThis, r = await fetch(`people/${name}.body${zip ? 'z' : ''}?${STAMP}`); if (!r.ok) throw new Error(name); return (zip ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer(); };
 export async function loadBody(name) {
   const L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${name}-${f}.webp?${STAMP}`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
-  const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([fetch(`people/${name}.body?${STAMP}`).then(r => r.arrayBuffer()), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
+  const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([file(name), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
   const n = new DataView(buf).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = 8 + n, arr = ([o, c, t]) => new K[t](buf, base + o, c), bones = {}, rest = {}, parent = {}, list = [], parts = {};
   for (const [b, p, j] of head.bones) { const o = new T.Bone(); o.name = b; rest[b] = new T.Vector3(...j); parent[b] = p; bones[b] = o; list.push(o); if (p) { bones[p].add(o); o.position.copy(rest[b]).sub(rest[p]); } else o.position.copy(rest[b]); }
   const group = new T.Group(); group.add(bones.pelvis); group.updateMatrixWorld(true); const skel = new T.Skeleton(list);

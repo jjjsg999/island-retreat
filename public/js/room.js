@@ -6,9 +6,9 @@ import { figure } from './figure.js';
 import { props } from './props.js';
 import { P } from './poses.js';
 const VIEWS = { wide: { z: 7, tx: Math.tan(19.5 * Math.PI / 180) * 2.2, ty: Math.tan(19.5 * Math.PI / 180) }, tall: { z: 8.4, tx: Math.tan(10.75 * Math.PI / 180), ty: Math.tan(10.75 * Math.PI / 180) * 21 / 9 } }, EYE = 1.15, MAT = 2.9;
-export async function makeRoom(canvas) {
+export function makeRoom(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.toneMapping = T.AgXToneMapping; gl.toneMappingExposure = 1.42; gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap; gl.autoClear = false; gl.setClearColor(0x1c130d); const mat = [new T.Plane(new T.Vector3(0, 1, 0), -.0078)]; // a body that presses into the mat is cut off at its surface
-  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, zoom = 1, want = [0, 0, 1];
+  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, zoom = 1, want = [0, 0, 1], lit = null;
   const pic = u => pics[u] ||= loader.loadAsync(u).then(t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   // the garden, stirred by a light wind, with the room's picture over it
   const u = { garden: { value: null }, room: { value: null }, time: { value: 0 }, view: { value: new T.Vector4() }, scale: { value: new T.Vector2(1, 1) }, fade: { value: 0 }, dim: { value: 0 } };
@@ -40,11 +40,13 @@ export async function makeRoom(canvas) {
   }
   function size() { W = innerWidth; H = innerHeight; const small = Math.min(W, H) < 600, r = Math.min(devicePixelRatio || 1, small ? 2 : 1.75, 3000 / Math.max(W, H)); gl.setPixelRatio(Math.max(1, r)); gl.setSize(W, H, false); const d = gl.getDrawingBufferSize(new T.Vector2()); fu.px.value.copy(d); rt.setSize(Math.round(d.x / 3), Math.round(d.y / 3)); if (wantKind() !== kind) dress(season, wantKind()); else frame(); }
   addEventListener('resize', size);
-  async function trainer(name) { const b = await (bodies[name] ||= loadBody(name).then(b => { b.fig = figure(b); b.fig.learn(P.four); b.group.position.set(0, .007, MAT); b.group.visible = false; sc.add(b.group); return b; })); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; b.group.add(things.all); return b; }
+  // Once loaded, a trainer is kept. If the connection drops halfway, the next request tries again.
+  const load = name => bodies[name] ||= loadBody(name).then(async b => { b.fig = figure(b); b.fig.learn(P.four); b.group.position.set(0, .007, MAT); await lit; try { await gl.compileAsync(b.group, cam, sc); } catch { /* then it is made ready at the first drawing */ } b.group.visible = false; sc.add(b.group); return b; }).catch(e => { delete bodies[name]; throw e; });
+  async function trainer(name) { const b = await load(name); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; b.group.add(things.all); return b; }
   size();
   return {
     gl, scene: sc, cam, uniforms: u, bodies,
-    async season(s) { season = s; await Promise.all([dress(s, wantKind()), light(s)]); }, trainer(n) { trainer.want = n; return trainer(n); }, get who() { return who; },
+    async season(s) { season = s; await Promise.all([dress(s, wantKind()), lit = light(s)]); }, ahead(n) { load(n).catch(() => {}); }, trainer(n) { trainer.want = n; return trainer(n); }, get who() { return who; },
     // where the trainer stands on the screen: sideways and up-and-down shares of half the screen, and how close
     look(x, y, z = 1) { want = [x, y, z]; }, snap() { [shiftX, shiftY, zoom] = want; frame(); }, dim(v) { u.dim.value = v; },
     draw(dt, time) {

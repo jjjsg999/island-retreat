@@ -9,9 +9,9 @@ const $ = i => document.getElementById(i), get = (k, d) => { try { return localS
 const TRAINERS = [['woman', 'Hana'], ['man', 'Ren'], ['emi', 'Emi']], GARDENS = [['summer', 'Summer'], ['autumn', 'Autumn']], page = p => document.body.dataset.page = p, tall = () => innerWidth < innerHeight;
 let who = get('who', 'woman'), season = get('season', 'summer'), plan = [], picked = null, paused = false, last = 0, clock = 0, wake = null, quietAt = 0; if (!TRAINERS.some(t => t[0] === who)) who = 'woman'; if (!GARDENS.some(g => g[0] === season)) season = 'summer';
 // A browser that cannot draw 3D, or a connection that drops, gets a plain sentence instead of an endless wait.
-const sorry = t => { $('loading').firstElementChild.textContent = t; $('loading').classList.add('sorry'); page('load'); }; let ready = false; for (const n of ['error', 'unhandledrejection']) addEventListener(n, () => { if (!ready && !$('loading').classList.contains('sorry')) sorry('The room could not be loaded. Check your connection, then open this page again.'); });
+const LOST = 'The room could not be loaded. Check your connection, then open this page again.', sorry = t => { $('loading').firstElementChild.textContent = t; $('loading').classList.add('sorry'); $('home').hidden = $('play').hidden = true; page('load'); }; let ready = false; for (const n of ['error', 'unhandledrejection']) addEventListener(n, () => { if (!ready && !$('loading').classList.contains('sorry')) sorry(LOST); });
 { const c = document.createElement('canvas'); if (!c.getContext('webgl2')) { sorry('This browser cannot draw the room. Please open this page in Chrome, Edge or Safari.'); throw new Error('no 3D'); } }
-const room = await makeRoom($('view')), body = player();
+const room = makeRoom($('view')), body = player();
 /* ---- how long things take ---- */
 // What was picked is the name of a course, or a list of poses. Both come apart into parts, one after the other.
 const parts = p => typeof p === 'string' ? COURSES[p].blocks : p.map(id => SESSIONS[id]), GAP = .35, len = (s, w) => { const v = s.say ? sound.length(w, s.say) + GAP + (s.pause || 0) : 0; return Math.max(s.t || 0, s.d || 0, v); };
@@ -56,7 +56,9 @@ function felt(how) { const id = picked, worse = how === 'worse' ? +get('worse.' 
 function pick(p) { picked = p; sound.wake(); if (get('ready', '')) begin(); else $('before').showModal(); }
 async function begin() {
   put('ready', '1'); const raw = stepsOf(picked), w = who; near = ''; lift(); $('home').hidden = true; page('play'); $('play').hidden = false; $('title').textContent = raw[0].title; $('words').classList.add('off'); $('ring').classList.add('off'); $('bar').firstElementChild.style.width = '0'; place(); awake(); go.token = {}; const mine = go.token;
-  await Promise.race([Promise.all([sound.voices(w, [...new Set(raw.map(s => s.say).filter(Boolean))]), room.trainer(w)]), new Promise(r => setTimeout(r, 12000))]); if (mine !== go.token || document.body.dataset.page !== 'play') return;
+  // On a slow connection the trainer can still be on the way. The session waits for the trainer, but not for ever for the voice.
+  const slow = setTimeout(() => { if (mine === go.token) { $('words').textContent = 'One moment. Your trainer is on the way.'; $('words').classList.remove('off'); } }, 1200), voices = Promise.race([sound.voices(w, [...new Set(raw.map(s => s.say).filter(Boolean))]), new Promise(r => setTimeout(r, 12000))]);
+  try { await room.trainer(w); } catch { clearTimeout(slow); if (mine === go.token) sorry(LOST); return; } clearTimeout(slow); await voices; if (mine !== go.token || document.body.dataset.page !== 'play') return;
   plan = raw.map(s => ({ ...s, len: len(s, w) })); let sum = 0; for (const s of plan) { s.at = sum; sum += s.len; } plan.total = sum; plan.who = w; sound.bell(); quietAt = clock + 4; go(0);
 }
 function go(k) { body.start([...(k ? [] : [{ p: P.stand, t: 2, len: 2.6, title: plan[0].title, n: 0, at: 0, lead: true, close: plan[0].close }]), ...plan.slice(k)], { step: said, done: finish }); }
@@ -96,5 +98,11 @@ function tick(dt) {
   if (!paused) { clock += dt; if (room.who) body.tick(dt, room.who.fig, [0, 0]); if (dipped && !body.dark) { place(); room.snap(); lift(); } } const g = gauge(); ring.classList.toggle('off', !g); if (g) { fill.style.transform = `scale(${g.full.toFixed(4)})`; if (word.textContent !== g.text) word.textContent = g.text; if (small.textContent !== g.note) small.textContent = g.note; }
   document.body.classList.toggle('idle', document.body.dataset.page === 'play' && clock > quietAt && !tall()); room.draw(dt, clock);
 }
-await Promise.all([room.season(season), room.trainer(who)]); ready = true; menu(); list(false, false); place(); room.snap(); home(); room.snap(); if (!/[?&]still/.test(location.search)) requestAnimationFrame(frame); room.trainer(who === 'woman' ? 'man' : 'woman').then(() => room.trainer(who));
+// The menu does not wait for the trainer, whose files are the largest: the trainer walks in while you choose. The title goes at any press, when the room is there, or after a second and a half.
+menu(); list(false, false); place(); room.snap(); if (!/[?&]still/.test(location.search)) requestAnimationFrame(frame);
+const seen = room.season(season), came = room.trainer(who); let leave; const pressed = new Promise(r => leave = r), press = e => { document.body.dataset.pressed = 1; leave(); if (e.type === 'keydown' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); } }; if (document.body.dataset.pressed) leave(); for (const n of ['keydown', 'pointerdown']) addEventListener(n, press, { capture: true, passive: false });
+await Promise.race([pressed, seen, new Promise(r => setTimeout(r, 1500))]); if (!$('loading').classList.contains('sorry')) { home(); room.snap(); }
+// The press that took the title away must not also choose something in the menu, however long it is held.
+const held = e => { e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'click') free(); }, free = () => { for (const n of ['keydown', 'pointerdown', 'click']) { removeEventListener(n, press, true); removeEventListener(n, held, true); } }; if (document.body.dataset.pressed) { addEventListener('click', held, true); addEventListener('keyup', free, { once: true }); setTimeout(free, 700); } else free();
+await Promise.all([seen, came]); ready = true; room.ahead(who === 'woman' ? 'man' : 'woman');
 globalThis.RETREAT = { room, body, tick, go, begin, get plan() { return plan; }, pick: p => { picked = p; }, stepsOf, P };

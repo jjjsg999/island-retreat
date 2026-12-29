@@ -54,7 +54,7 @@ No converter exists yet. The shortest way is to bring the new model to the form 
 
 - `node tests/shapes.cjs out.jpg woman near 4 stand,sideL,holdBack,palms` draws named shapes in the real room, at `near`, `far` or `mat` view.
 - `node tests/strip.cjs out.jpg back woman 22 480 270` plays a whole course, saves pictures and reports jumps. The list at the end must be empty.
-- `node tests/live.cjs` plays through the app. It also checks the stamp.
+- `node tests/live.cjs` plays through the app. It also checks the stamp. `node tests/entry.cjs` checks the title page and slow or lost connections.
 - `PY` names the Python to use for joining pictures, if `python3` has no OpenCV.
 
 Shapes that find faults fastest: `stand`, `turnL`, `sideL`, `napeL`, `holdFront`, `holdBack`, `holdSide`, `palms`, `overhead`, `warriorL`, `treePalms`, `crossL`, `rowHigh`, `four`, `cat`, `cow`, `bird`, `back`, `knees`, `bridge`, `child`, `sideUp`.

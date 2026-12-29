@@ -43,7 +43,8 @@
 <dialog id="care"><h2 id="carehead"></h2><p id="careintro"></p><p id="caretext"></p><ul id="carelist"></ul><p id="caremore"></p><p class="fine">If an ache has not eased after six weeks, see a doctor or a physiotherapist.</p><button class="go" data-do="close">OK</button></dialog>
 <dialog id="sound"><h2>Sound</h2><label>Voice<input type="range" id="v-voice" min="0" max="1" step=".05"></label><label>Music<input type="range" id="v-music" min="0" max="1" step=".05"></label><label>Garden<input type="range" id="v-garden" min="0" max="1" step=".05"></label><button class="go" data-do="close">Done</button></dialog>
 <dialog id="before"><h2>Before you start</h2><p>Clear some space, and go barefoot if you can. Move slowly, and stop if anything hurts. If you are pregnant, injured or have a health condition, check with your doctor first.</p><button class="go" data-do="begin">I'm ready</button><button data-do="close">Not now</button></dialog>
-<p id="loading"><span>Island Retreat</span></p>
+<p id="loading"><span>Island Retreat</span><small>Press any button</small></p>
+<script>/* A press counts from the first moment, before the rest of the page has come. */ for (const n of ['keydown', 'pointerdown']) addEventListener(n, () => document.body.dataset.pressed = 1, { once: true, passive: true });</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
