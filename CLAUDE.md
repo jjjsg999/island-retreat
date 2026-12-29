@@ -2,6 +2,8 @@
 
 - Never push to `main` or publish to the main address without the owner's clear yes. Pushing another branch gives a test link.
 - Hana, Emi and Ren are our own, built by `tools/emi` from the public domain MakeHuman body. (On the branch `yoga`, Hana and Ren are still Microsoft Rocketbox people, MIT, notice in `public/people/LICENSE.txt` there.) Photographs of athletes teach proportions and clothes only: never a real person's face, name, club or brand. The inn, the names, the music and the words are original. No game or film characters, no Nintendo names, characters, art or music, and no real hotel's name, logo or photographs.
+- Naomi comes from a figure that the owner supplied (`tools/emi/guest`). Never change her shape without the owner's yes. She stays on the branch `naomi` until the owner has said where the figure comes from and that its licence allows it.
+- Emi keeps her present body until the owner asks for a change.
 - No weight, BMI, body score or "fitness age" anywhere.
 - Yoga needs no phone, sensor or board, and gives no score.
 - This repository is public. No real family names, room keys or other secrets in it.

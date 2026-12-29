@@ -3,7 +3,7 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = 'a2cea070';
+const STAMP = '29833adf';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
 // The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.

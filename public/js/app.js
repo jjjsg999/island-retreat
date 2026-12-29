@@ -6,7 +6,7 @@ import { SESSIONS, ORDER, CLOSE } from './sessions.js';
 import { COURSES, SRC } from './courses.js';
 import { P } from './poses.js';
 const $ = i => document.getElementById(i), get = (k, d) => { try { return localStorage.getItem('ir.' + k) || d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem('ir.' + k, v); } catch { /* private window */ } };
-const TRAINERS = [['woman', 'Hana'], ['man', 'Ren'], ['emi', 'Emi']], GARDENS = [['summer', 'Summer'], ['autumn', 'Autumn']], page = p => document.body.dataset.page = p, tall = () => innerWidth < innerHeight;
+const TRAINERS = [['woman', 'Hana'], ['man', 'Ren'], ['emi', 'Emi'], ['naomi', 'Naomi']], GARDENS = [['summer', 'Summer'], ['autumn', 'Autumn']], page = p => document.body.dataset.page = p, tall = () => innerWidth < innerHeight;
 let who = get('who', 'woman'), season = get('season', 'summer'), plan = [], picked = null, paused = false, last = 0, clock = 0, wake = null, quietAt = 0; if (!TRAINERS.some(t => t[0] === who)) who = 'woman'; if (!GARDENS.some(g => g[0] === season)) season = 'summer';
 // A browser that cannot draw 3D, or a connection that drops, gets a plain sentence instead of an endless wait.
 const LOST = 'The room could not be loaded. Check your connection, then open this page again.', sorry = t => { $('loading').firstElementChild.textContent = t; $('loading').classList.add('sorry'); $('home').hidden = $('play').hidden = true; page('load'); }; let ready = false; for (const n of ['error', 'unhandledrejection']) addEventListener(n, () => { if (!ready && !$('loading').classList.contains('sorry')) sorry(LOST); });

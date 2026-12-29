@@ -33,4 +33,6 @@ REN|=dict(file='man',settle=(8,14),waist=(.13,.625,.095),pre=.91,ankle=0.,head_s
  heights=([-150,-114,-98,-69.5,-60,-47,-36,-5,20,60,112],[-147,-104,-89,-62,-53,-40.5,-31,-4.5,19,57.5,111]),jaw=(-60,-122),outline=[(-98,31),(-90,40),(-80,48.5),(-70,54.5),(-60,58.5),(-50,61),(-38,63),(-22,65.5),(-5,67.5),(15,69),(45,68),(70,61)],
  nose=dict(tip=-32.,plane=140.,narrow=.22,patch=([-48,-40,-28,0,12],[13,18,17,11.5,9]),**{'from':-46.},height=([-45,-42,-39,-36,-32,-26,-17,-7,2,10,18],[0,1.8,5.4,9.6,12.8,11.8,9.0,6.6,4.8,2.6,0]),width=([-42,-35,-29,-16,0,12],[5.6,5.0,4.6,4.6,5.2,7.5]),wing=(6.4,7.0,5.0,-37.0,4.4)),
  brow=(.4,.8),swell=[(2.8,44,-18,13,9),(-3.2,43,-50,11,15),(2.0,18,12,10,8)],lift=.6,chin=(4.0,-97,19,11),mouth=(-61.8,.04,.24,.10,3.0,.30,143)))
-NAME=os.environ.get('WHO','emi'); ME={'emi':EMI,'woman':HANA,'man':REN}[NAME]
+# Naomi: a finished figure that the owner supplied. Her own upper body and head are used as they are (guest.py); only the tights, socks, shoes and hands are ours. Her shape is not to be changed without asking.
+NAOMI=WOMAN|dict(file='naomi',soft=1,skin='NM',lash=0,kit=dict(crop=1,guest=1,waist=0.,gap=.06,muscle=0,trunk=0.,weave=.25,seat=[.8,1,1.6],reach=.030,leg='2B3338'),face=dict(EMI['face']))
+NAME=os.environ.get('WHO','emi'); ME={'emi':EMI,'woman':HANA,'man':REN,'naomi':NAOMI}[NAME]

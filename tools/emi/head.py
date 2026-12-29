@@ -77,6 +77,7 @@ def paint_real(Z,pos,nor,ou,ao,hit,isl):
 
 # ---- a face painted like life, on the free body's own features: colour zones, pores, brows hair by hair, a hairline that thins out. Also a height picture for the fine relief ----
 HL={i:hx(c) for i,c in dict(skin='E5B99B',blush='CF6A58',warm='BD835F',deep='9C5C42',high='F6D6BD',lip='C46C66',lipin='8E403F',liner='1E1310',brow='2A1E1A',hair='120D0B',shadow='A36F58',cool='C9A48C').items()}
+NM=HL|{i:hx(c) for i,c in dict(skin='EAB89C',blush='D67668',warm='CB9070',deep='AE6E54',high='F6D2BC').items()}
 HAIR_L=[(0,64),(14,64.5),(28,62),(42,55),(54,43),(63,27),(70,9),(76,-8),(83,-17),(88,-4),(97,8),(110,3),(124,-20),(145,-38),(180,-44)]
 RELIEF=SKIN=None
 def strokes(x,y,L,w,cap=1.):

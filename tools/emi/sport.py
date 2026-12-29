@@ -29,7 +29,7 @@ def fields(P,J,arm,N,K_):
         h=wy-.20; a=sh[1]-.090; i,o=.062,X-.082
         F=[(-.4,h),(.4,h),(.4,a),(X+.004,a),(X-.030,a+.032),(X-.058,a+.064),(o-.003,a+.095),(o,a+.112),(o,tp),(i,tp),(i,ny-.030),(i-.003,ny-.040),(.048,ny-.066),(.026,ny-.084),(-.026,ny-.088)]; B_=[(-.4,h),(.4,h),(.4,a),(X+.002,a),(X-.040,a+.030),(X-.068,a+.065),(o-.010,a+.098),(o,a+.118),(o,tp),(i,tp),(i,ny-.020),(i-.004,ny-.028),(.040,ny-.040),(-.040,ny-.044)]
     f1,f2=poly(ax,y,cut(F)),poly(ax,y,cut(B_)); w=S(-.50,-.02,N[...,2]); top=f1*w+f2*(1-w); u_=J['lowerarm01.L']-sh; u_=u_/np.linalg.norm(u_); along=(ax-sh[0])*u_[0]+(y-sh[1])*u_[1]+(z-sh[2])*u_[2]; top=-.005*np.logaddexp(-top/.005,-((.40-arm)*.10+S(a+.005,a+.050,y))/.005) if 'wrap' in K_ else np.minimum(top,np.where(arm>.3,.050-along,1))-9*BARE; off=np.where(arm>.2,-.05,1)
-    leg=np.minimum(np.minimum(wy-.004*np.cos(np.clip(x/.13,-1,1)*np.pi)-y,y-cuff(J)),off); fy=J['foot.L'][1]; sock=np.minimum(np.minimum(cuff(J)+.020-y,np.maximum(y-fy-.004,np.minimum(y-fy+.030,J['foot.L'][2]+.030-z))),off); return top,leg,sock
+    leg=np.minimum(np.minimum((K_['line'](x,z) if 'line' in K_ else wy-.004*np.cos(np.clip(x/.13,-1,1)*np.pi))-y,y-cuff(J)),off); fy=J['foot.L'][1]; sock=np.minimum(np.minimum(cuff(J)+.020-y,np.maximum(y-fy-.004,np.minimum(y-fy+.030,J['foot.L'][2]+.030-z))),off); return top,leg,sock
 def wrap(B,W,J,hem,k=.92,sy=.017,sa=13.,vert=.62):
     "cloth pulled tight round the chest: across, it goes straight over every hollow; up and down it is smooth. Returns the place of the cloth"
     import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.spatial import ConvexHull; from scipy.ndimage import map_coordinates as mc
@@ -58,7 +58,8 @@ def wrap(B,W,J,hem,k=.92,sy=.017,sa=13.,vert=.62):
     Cw=np.c_[C,C[:,:1]]; tgt=mc(Cw,[np.clip(fi,0,len(ys)-1),fj%len(th)],order=1,mode='nearest'); return tgt-rr,d/np.maximum(rr,1e-6)[:,None]
 def make(B,W,J,Z,log,AD):
     K_=ME['kit']; crop=K_['crop']; N=normals(B,T)
-    if crop and 'wrap' not in K_:
+    guest='guest' in K_   # a finished figure from elsewhere: only the tights, socks, shoes and hands are made here
+    if crop and 'wrap' not in K_ and not guest:
         # the hollow behind the collarbone is filled a little, since a strap lies straight across it
         ax=np.abs(B[:,0]); ny=J['neck01'][1]; q=S(.022,.045,ax)*S(.150,.115,ax)*S(ny-.13,ny-.09,B[:,1])*S(ny+.035,ny+.005,B[:,1]); X=B.copy()
         for _ in range(60): X+=(AV@X-X)*(.6*q)[:,None]
@@ -70,7 +71,8 @@ def make(B,W,J,Z,log,AD):
         for _ in range(it): X=X+(AV@X-X)*k*m
         d=((X-B)*N).sum(1)+off; return B+N*np.maximum(d,least)[:,None]   # only outwards, so that painted lines stay straight
     tuck=0 if crop else S(waist(J)+.030,waist(J)+.004,B[:,1]); nav=0 if crop else np.exp(-(((B-(J['spine04']+np.array([0,.02,.12])))/[.05,.05,.12])**2).sum(1)); XT=sheet(.0028-.0030*tuck,14 if crop else 16,.5,np.maximum(S(.006,.035,ft)*.5*(1-tuck),nav),-.0002)
-    if 'wrap' in K_:
+    if guest: XT=B
+    elif 'wrap' in K_:
         g,d_=wrap(B,W,J,hemline(J)); near_=S(.050,.004,ft)*S(.20,-.35,N[:,2]); g=g*(1-near_)+np.minimum(g,.0030)*near_; deep=S(.006,.030,ft)*S(hemline(J),hemline(J)+.05,B[:,1])
         lie=1-S(.12,.45,N[:,1])*S(J['upperarm01.L'][1]-.055,J['upperarm01.L'][1]-.015,B[:,1]); XT=B+d_*(np.maximum(g,(.0026+.0014*S(.030,.004,ft))*(1-deep)-.030*deep)*S(-.012,.004,ft)*lie)[:,None]
         # the straps lie flat on the shoulder: there the cloth follows the skin, made smoother, and always stays above it
@@ -86,7 +88,7 @@ def make(B,W,J,Z,log,AD):
             k=(au*(B[:,0]*g>0))**2; c0=(B*k[:,None]).sum(0)/k.sum(); r=np.linalg.norm(XT-c0,axis=1); n=(N*k[:,None]).sum(0)*[.55,.4,1]; n/=np.linalg.norm(n); e1=np.cross([0,1,0],n); e1/=np.linalg.norm(e1); e2=np.cross(n,e1); d=XT-c0; u,v,q=d@e1*20,d@e2*20,d@n; ring=(r>.034)&(r<.072)&(N@n>.1); G=lambda u,v: np.stack([np.ones_like(u),u,v,u*u+v*v,u*v],1); co=np.linalg.lstsq(G(u[ring],v[ring]),q[ring],rcond=None)[0]; w=S(.062,.022,r)*(N@n>-.2); XT=XT+n*((G(u,v)@co-q)*w)[:,None]; XT=XT-n*(.0115*np.exp(-(r/.030)**2))[:,None]; far=np.minimum(far,r)
         for _ in range(14): XT=XT+(AV@XT-XT)*S(.085,.04,far)[:,None]*.5
         d=((XT-B)*N).sum(1); XT+=N*np.maximum(.0012*(ft>0)-d,0)[:,None]*(far>.085)[:,None]
-    cr=np.exp(-((np.linalg.norm((B-(J['pelvis']+np.array([0,-.075,.05])))/np.array([.075,.09,.13]),axis=1))**2)); XL=sheet(np.full(NB,.0023),40,.5,S(-.01,.02,fl)*np.clip(cr*1.6+.06,0,1)); XL=fair(XL,np.linalg.norm((B-(J['pelvis']+np.array([0,-.085,.05])))/K_['seat'],axis=1)<K_['reach']); XK=B+N*.0017
+    cr=np.exp(-((np.linalg.norm((B-(J['pelvis']+np.array([0,-.075,.05])))/np.array([.075,.09,.13]),axis=1))**2)); XL=sheet(np.full(NB,.0023)+(.0016*S(-.06,-.0,B[:,1]-K_['line'](B[:,0],B[:,2])) if guest else 0),40,.5,S(-.01,.02,fl)*np.clip(cr*1.6+.06,0,1)); XL=fair(XL,np.linalg.norm((B-(J['pelvis']+np.array([0,-.085,.05])))/K_['seat'],axis=1)<K_['reach']); XK=B+N*.0017
     ao=light(B,N,(B,T),.08,40); log('light')
     # trunk, arms and legs are made smoother; hands have points enough. The muscles go on here
     def group(isl,fine):
@@ -103,10 +105,10 @@ def make(B,W,J,Z,log,AD):
     G1,t1=group((0,),True); G2,t2=group((2,3,4,5),False); n=len(G1['P']); A_={k:np.concatenate([G1[k],G2[k]]) for k in G1}; t=np.concatenate([t1,t2+n]); ft,fl,fk=fields(A_['P'],J,A_['a'][:,0],A_['N'],K_)
     parts=[]; col=lambda k: dict(P=A_[k],N=A_['N'+k],U=A_['U'],W=A_['W'],D=A_['D'])
     parts.append(hem(*clip(t,col('L'),fl),.0020)); parts.append(clip(t,col('K'),fk))
-    if not BARE:
+    if not BARE and not guest:
         # the binding along the edges of the top is a strip of its own, so that its lines are sharp
         TW=.0068+(.010*S(J['upperarm01.L'][1]-.005,J['upperarm01.L'][1]+.012,A_['P'][:,1]) if 'wrap' in K_ else 0.); parts.append(clip(t,col('T'),np.minimum(ft-TW,1 if crop else A_['P'][:,1]-waist(J)+.022))); tb,cb=clip(t,col('T')|{'f':(ft-TW)[:,None]},np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)-.05)); tb,cb=clip(tb,cb,-cb['f'][:,0]); cb['P']=cb['P']+cb['N']*.0008; cb['U']=np.tile(TRIMUV,(len(cb['P']),1)); cb.pop('f'); parts.append(hem(tb,cb,.0028))
-    low=A_['P'][:,1]-(cuff(J)+.010); fm=np.maximum(np.maximum(np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)+.022),fl),np.where(A_['a'][:,0]>.2,-1,-low)); skin_=dict(P=A_['P'],N=A_['N'],U=A_['U'],W=A_['W'],D=A_['D']); parts.append(clip(t,skin_,.0032-fm) if 'wrap' in K_ else tidy(t[~(fm[t].min(1)>.0055)],skin_))   # skin that goes on far under the cloth would come through it when a limb moves
+    low=A_['P'][:,1]-(cuff(J)+.010); fm=np.maximum(np.maximum(np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)+.022),fl),np.where(A_['a'][:,0]>.2,-1,-low)); skin_=dict(P=A_['P'],N=A_['N'],U=A_['U'],W=A_['W'],D=A_['D']); parts.append(clip(t,skin_,K_['guest'](A_['P'])) if guest else clip(t,skin_,.0032-fm) if 'wrap' in K_ else tidy(t[~(fm[t].min(1)>.0055)],skin_))   # skin that goes on far under the cloth would come through it when a limb moves
     for s,g in (('L',1),('R',-1)): parts.append(shoe.make(B,legw,J,s,g,KEEP,TRIMUV))
     n=0; P={k:[] for k in 'PNUWD'}; I=[]
     for a,c in parts: I.append(a+n); n+=len(c['P']); [P[k].append(c[k]) for k in P]
@@ -132,6 +134,7 @@ def paint(Z,im,J,K_):
         for yy_ in (y0+.045,y0+.098): H-=band*.9*np.exp(-((y-yy_-.15*ax**2*10)/.006)**2)*S(wab,wab-.012,ax)
         c=over(c,E_['warm'],.34*band*(mid*.7+sid*.55)); nv=((x/.0042)**2+((y-J['spine04'][1]-.018)/.0075)**2); c=over(c,hx('9A5B45'),.75*np.exp(-nv)*fr); H-=2.2*np.exp(-nv*.6)*fr
     ft,fl,fk=fields(P,J,arm,N,K_); nl=S(.4,.6,np.maximum(mask('fingernails'),mask('toenails'))); c=over(c,COL['nail'],nl*.8); rough=np.full(x.shape,.48,np.float32); rough=np.where(nl>.5,.24,rough)
+    if 'bake' in K_: c=K_['bake'](P,c,Z)
     rg=noise(Z,.8,11); wk=K_.get('weave',1.); wv=1+wk*(.022*rg+.006*noise(Z,18,12)); sh=(.80+.20*ao) if wk==1 else .88+.12*ao; line=lambda f,at,w: np.exp(-((f-at)/w)**2); on=lambda c,a,k: c*(1-k[...,None])+a*k[...,None]
     # socks: knitted ribs
     k=S(-.0024,-.0012,np.maximum(fk,np.minimum(cuff(J)+.02-y,np.where(arm>.2,-1,1)))); j=np.where(x>0,1,-1); an=np.arctan2((x*j-J['foot.L'][0]),z-J['foot.L'][2]); rib=np.sin(an*44); SKIN*=1-k; c=on(c,COL['sock']*((1+.030*rib)*sh)[...,None],k); rough=on(rough[...,None],.88,k)[...,0]; H=np.where(k>.5,.45*rib,H)
