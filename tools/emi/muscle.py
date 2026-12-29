@@ -28,3 +28,11 @@ def relief(P,N,J,part,k=1.):
     T_=T_+bk*(-4.0*line(x,.013)*S(na-.06,na,y)*S(nk[1],nk[1]-.05,y)+4.2*g(.036,na+.03,.022,.09)+7.0*g(sx*.62,sh[1]-.175,sx*.36,.080)+4.2*g(sx*.34,sh[1]-.02,sx*.30,.05)-1.5*g(sx*.46,sh[1]-.100,sx*.15,.070)+3.0*g(sx*.80,sh[1]-.05,sx*.20,.035))
     side=1-fr-bk; T_=T_+np.clip(side+.4*bk,0,1)*5.0*g(sx*.92,sh[1]-.160,.05,.080)*(x>sx*.55)   # the widest part of the back, seen from the front
     h+=T_*part['trunk']; return h*k/1000
+
+def collar(P,N,J):
+    "collarbones, the hollows above them, the notch of the throat and the two cords of the neck, in mm. For the fine relief and the painting"
+    x,y,z=P[...,0],P[...,1],P[...,2]; ax=np.abs(x); c=J['clavicle.L'][1]; f=S(-.05,.25,N[...,2])*S(-.01,.02,z)
+    d,t,s=dist(ax*1000,(y-c)*1000,[(15,5),(38,12),(68,21),(98,29),(130,31)]); up=(y-c)*1000-np.interp(ax*1000,[15,38,68,98,130],[5,12,21,29,31]); k=S(0,.10,t)*S(1,.80,t)
+    h=1.9*np.exp(-(d/5.2)**2)*k+1.1*np.exp(-(((ax*1000-17)/8)**2+((y-c)*1000-5)**2/36)); h-=2.3*np.exp(-((up-14)/8.5)**2)*S(26,48,ax*1000)*S(118,88,ax*1000)+.9*np.exp(-((up+13)/8)**2)*S(30,60,ax*1000)*S(135,110,ax*1000); h-=2.6*np.exp(-((x*1000/8)**2+(((y-c)*1000-15)/9)**2))
+    d,t,_=dist(ax*1000,(y-c)*1000,[(11,10),(18,34),(31,66),(47,104)]); h+=1.7*np.exp(-(d/6.)**2)*S(1.,.6,t)*S(-.0,.10,t)-.8*np.exp(-((d-11)/6)**2)*S(.9,.4,t)*(ax*1000>14)
+    return (h*f).astype(np.float32)

@@ -1,6 +1,6 @@
 # hair.py: styled hair, lock by lock: drawn back to a high ponytail, with a side-swept fringe and long locks at the temples
 from lib import *; import head as hd, who
-HS_=who.ME.get('hairset',dict(root='0C0807',mid='221612',tip='553929',band='26262C',dip=0.,fringe=0)); ROOT,MID,TIP,BAND=[hx(HS_[k]) for k in ('root','mid','tip','band')]; SHEET=(.0,.25); LOCK=[(.25+.105*i,.25+.105*(i+1)) for i in range(5)]; WISP=(.78,.90); DARKU,BANDU=(.97,.03),(.97,.14)
+HS_=who.ME.get('hairset',dict(root='0C0807',mid='221612',tip='553929',band='26262C',dip=0.,fringe=0)); ROOT,MID,TIP,BAND=[hx(HS_[k]) for k in ('root','mid','tip','band')]; SHEET=(.0,.25); LOCK=[(.25+.105*i,.25+.105*(i+1)) for i in range(5)]; WISP=(.78,.90); DARKU,BANDU=(.97,.03),(.97,.14); DARKTIP=(.955,.985)
 C=np.array([0,38,45.]); KD=np.array([0,.50,-.866])
 DIP=HS_['dip']   # how much of the ends is dyed
 def atlas(OUT,Z=1024):
@@ -89,6 +89,8 @@ def make(HP,HT,HN,J,ey,one,name):
         for i,(k,ln,w,sw,zt) in enumerate(((0,-62,9,4,104),(.35,-104,13,0,100),(.6,-86,11,-3,92),(.9,-70,9,-5,86),(.2,-40,7,6,108)) if HS_['fringe'] else ((.5,-46,5.5,0,96),(.9,-66,6.5,-3,90),(.75,-30,4,2,94))):
             z0=88-k*12; root=[sg*(40+k*5),78-k*8,z0-12]; lay([root,[sg*(62+k*3),54-k*6,z0+2],[sg*(72+k*2),24,z0+4],[sg*(77-i*.6),-18,z0+3],[sg*(72+sw*.3),(-18+ln)/2-14,(z0+zt)/2+2],[sg*(58+sw),ln,zt]],[0,3,7.5+i*.5,7+i*.5,6+i*.4,5],w*rg.uniform(.95,1.1),LOCK[(1,2,1,0,2)[i]],n=24,arch=.55,free=46,twist=sg*rg.uniform(.1,.8))
         for i in range(3): root=[sg*rg.uniform(20,45),rg.uniform(66,74),100]; lay([root,[sg*58,50,96],[sg*70,0,92],[sg*rg.uniform(58,72),rg.uniform(-60,-20),96]],[3,12,10,9],10,WISP,arch=.2,free=40)
+    return tail(pl,K,J,ey,one,rg)
+def tail(pl,K,J,ey,one,rg):
     # ---- the tie and the ponytail ----
     out_=KD; T0=K+out_*10; mid=bezier([T0,T0+out_*34+[0,16,0],T0+[0,2,-66],T0+[0,-96,-62],T0+[0,-170,-60],T0+[0,-262,-44]],40); tt=np.linspace(0,1,40); tg=np.gradient(mid,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); sx=np.array([1,0,0.]); up=np.cross(tg,sx); rad=lambda t: np.interp(t,[0,.06,.25,.55,.8,1],[10,11,28,35,27,6]); tl=lambda t: S(.0,.10,t)
     n=14; ang=np.linspace(0,2*np.pi,n+1); Pc=np.array([[mid[i]+(sx*np.cos(a)*1.05+up[i]*np.sin(a)*.8)*rad(tt[i])*.72 for a in ang] for i in range(38)]); Nc=np.array([[sx*np.cos(a)+up[i]*np.sin(a) for a in ang] for i in range(38)]); Uc=np.array([[[LOCK[0][0]+.02+.065*abs((j/n*6)%2-1),tt[i]*.8] for j in range(n+1)] for i in range(38)]); pl.add(Pc.reshape(-1,3),Nc.reshape(-1,3),Uc.reshape(-1,2),grid(38,n+1),np.repeat(tl(tt[:38]),n+1))

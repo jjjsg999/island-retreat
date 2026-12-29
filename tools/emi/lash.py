@@ -4,7 +4,7 @@ DARK=(.97,.03)   # where the dark colour is in the hair picture
 def make(fc,eb,ey,one,k_=1.):
     'k_: how long the lashes are. 0: only the dark edge of the lid'
     rg=np.random.default_rng(2); P=[];N=[];I=[];BLK=[]; c=np.array([*fc.EYE['c'],fc.EYE['front']-fc.EYE['R']]); up=fc.bez(fc.UP,np.linspace(0,1,200)[:,None])[::-1]; lo=fc.bez(fc.LOW,np.linspace(0,1,200)[:,None]); ls=np.r_[0,np.cumsum(np.linalg.norm(np.diff(up,axis=0),axis=1))]; ls/=ls[-1]
-    on=lambda x,y,k: np.array([x,y,fc.ball(x,y,fc.EYE['R']+k)])
+    on=lambda x,y,k: np.array([x,y,fc.depth(x,y,k)])
     def spike(t,L,w,low=False,lean=0.):
         q=np.array([np.interp(t,ls,up[:,0]),np.interp(t,ls,up[:,1])]) if not low else np.array([np.interp(t,np.linspace(0,1,200),lo[:,0]),np.interp(t,np.linspace(0,1,200),lo[:,1])]); b=on(*q,.7); r=(b-c)/np.linalg.norm(b-c); sg=-1 if low else 1; out=np.array([1,0,0.]); d0=r*.75+np.array([0,sg*.35,0])+out*((t-.45)*.9+lean); d1=r*.35+np.array([0,sg*.95,0])+out*((t-.45)*1.25+lean); d0/=np.linalg.norm(d0); d1/=np.linalg.norm(d1); side=np.cross(d1,r); side/=np.linalg.norm(side); n0=len(P); q2=on(q[0],np.interp(q[0],lo[:,0],lo[:,1])+.6,.9); r2=(q2-c)/np.linalg.norm(q2-c); e0=r2*.8+np.array([0,-.25,0])+out*(t-.45)*.8; e1=r2*.6+np.array([0,-.55,0])+out*(t-.45)*1.1; e0/=np.linalg.norm(e0); e1/=np.linalg.norm(e1)
         for k in range(5):

@@ -4,6 +4,7 @@ from rig import *; import face as fc, head as hd; from who import ME
 name=ME['file']; Z=int(sys.argv[1]) if len(sys.argv)>1 else 2048; t0=time.time(); OUT=mh.HERE+'out/'+name; log=lambda *a: print(f'{time.time()-t0:5.1f}',*a)
 V,ey=fc.shape(); W,J,PAR=rigof(V)
 if 'settle' in ME: V[:NB],J,W[:NB]=settle(V[:NB],W[:NB],J,KEEP,*ME['settle'])
+if 'yoke' in ME: V[:NB]=yoke(V[:NB],W[:NB],J,**ME['yoke'])
 eb=fc.eyeballs(ey)
 for s in 'LR': J['eye.'+s]=eb[s][0]; J['foot.'+s]=J['foot.'+s]+[0,ME['ankle'],0]   # the ankle bends where it does on the other trainers
 B=V[:NB].copy(); W=W[:NB]; mm=lambda P:P*1000-[0,ey,0]; IX={n:i for i,n in enumerate(KEEP)}; ex=(KEEP.append('tail'),PAR.__setitem__('tail','head'),IX.__setitem__('tail',len(KEEP)-1)) if ME['high'] else 0; W=np.c_[W,np.zeros((NB,len(KEEP)-W.shape[1]))]
@@ -17,6 +18,10 @@ top_=np.array([v for v in np.where(np.isin(np.arange(NB),L)|np.isin(np.arange(NB
 for _ in range(8): BL+=(AV@BL-BL)*(.5*q)[:,None]
 c_=np.array([fc.EYE['c'][0],fc.EYE['c'][1],cz]); e=(P+BL)*np.c_[np.sign(P[:,0]),np.ones((NB,2))]-c_; r=np.linalg.norm(e,axis=1); k=skin&(r<fc.EYE['R']+.75)&(np.linalg.norm(BL,axis=1)>.05); BL[k]+=(e[k]/r[k,None]*(fc.EYE['R']+.75-r[k])[:,None])*np.c_[np.sign(P[k,0]),np.ones((k.sum(),2))]
 dd,ii=cKDTree(P[top_]).query(P[so]); BL[so]=BL[top_][ii]*S(18,6,dd)[:,None]-np.array([0,0,1.2])*S(.2,1.5,dd)[:,None]*(np.linalg.norm(BL[top_][ii],axis=1)>1)[:,None]; BL/=1000
+skinned=lambda R,K: np.stack([R if K is None else K,R,R],-1)   # red: where there is skin
+def relief(H,Z,k=.8):
+    "a height picture as the slopes that the light follows"
+    s=2048/Z; gx=cv2.Sobel(H,cv2.CV_32F,1,0,scale=1/8)/s; gy=cv2.Sobel(H,cv2.CV_32F,0,1,scale=1/8)/s; n=np.stack([-gx*k,gy*k,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); return (n*.5+.5).astype(np.float32)
 # ---- the head ----
 hf=[i for n in (1,6,7,8) for i in ISL[n]]; isl=np.array([n for n in (1,6,7,8) for _ in ISL[n]]); hq=np.array([Q[i] for i in hf]); ou=np.array([[VT[t] for _,t in FB[i]] for i in hf]); u2=np.zeros_like(ou)
 for n in (1,6,7,8): k=isl==n; a,b=hd.place(ou[k][...,0],ou[k][...,1],n); u2[k]=np.stack([a,b],-1)
@@ -31,7 +36,8 @@ hi,hu,ht=weld(Q2,U2['u']); _=None
 hou=np.zeros((len(hi),2)); k=np.c_[Q2.reshape(-1,1),np.round(U2['u'].reshape(-1,2)*1e6)].astype(np.int64); inv=np.unique(k,axis=0,return_inverse=True)[1].ravel(); hou[inv]=U2['o'].reshape(-1,2); isl2=np.zeros(len(hi)); isl2[inv]=np.repeat(np.tile(isl,4).reshape(4,-1).T.reshape(-1),4)
 im,hit=raster(Z,hu,ht,[mm(C2['P'][hi]),HN[hi],hou,ao[hi][:,None],isl2[:,None]]); im=spread(im,hit); im[...,8]=np.clip(im[...,8],0,1); log("head drawn")
 HC,HR,lm,scalp=getattr(hd,ME['paint'])(Z,im[...,0:3],im[...,3:6],im[...,6:8],im[...,8],hit,np.round(im[...,9]).astype(int)); HC=HC.copy(); HR=HR.copy()
-cx,cy,r=hd.EYEP; n=int(2*r*Z); e=cv2.resize(hd.iris(),(n,n),interpolation=cv2.INTER_AREA); y0,x0=int((cy-r)*Z),int((cx-r)*Z); HC[y0:y0+n,x0:x0+n]=e; HR[max(0,y0-3):y0+n+3,max(0,x0-3):x0+n+3]=.06
+cx,cy,r=hd.EYEP; n=int(2*r*Z); e=cv2.resize((hd.iris_life if ME['face'].get('natural') else hd.iris)(),(n,n),interpolation=cv2.INTER_AREA); y0,x0=int((cy-r)*Z),int((cx-r)*Z); HC[y0:y0+n,x0:x0+n]=e; HR[max(0,y0-3):y0+n+3,max(0,x0-3):x0+n+3]=.06
+if hd.SKIN is not None: hd.SKIN[max(0,y0-3):y0+n+3,max(0,x0-3):x0+n+3]=0
 parts={'head':dict(P=C2['P'][hi],N=HN[hi],U=hu,W=C2['W'][hi],I=ht,blink=C2['B'][hi]-C2['P'][hi])}
 def join(a,b): n=len(a['P']); keys=set(a)|set(b); z=lambda d,k: d.get(k,np.zeros((len(d['P']),3))); return {k:np.concatenate([a['I'],b['I']+n]) if k=='I' else np.concatenate([z(a,k),z(b,k)]) for k in keys}
 # eyes: the front of a ball, with a small bulge over the iris
@@ -51,6 +57,11 @@ hair=importlib.import_module(ME['hair']); parts['opacity']=join(parts['opacity']
 HS=ME['head_size']; piv=J['neck02'].copy(); hw={k:v for k,v in {'neck02':.15,'neck03':.6,'head':1.,'tail':1.,'eye.L':1.,'eye.R':1.}.items() if k in J}
 for p in parts.values(): w=sum(p['W'][:,IX[k]]*v for k,v in hw.items())[:,None]; p['P']=p['P']+(p['P']-piv)*HS*w; p['blink']=p['blink']*(1+HS*w) if 'blink' in p else np.zeros_like(p['P'])
 for k,v in hw.items(): J[k]=J[k]+(J[k]-piv)*HS*v
+# she stands tall: the finished head and neck come back over the shoulders
+if 'tall' in ME:
+    hw={k:v for k,v in {'neck01':.15,'neck02':.5,'neck03':.85,'head':1.,'tail':1.,'eye.L':1.,'eye.R':1.}.items() if k in J}
+    for p in parts.values(): p['P']=p['P']-np.array([0,0,ME['tall']])*sum(p['W'][:,IX[k]]*v for k,v in hw.items())[:,None]
+    for k,v in hw.items(): J[k]=J[k]-np.array([0,0,ME['tall']])*v
 # the soles of the shoes lift the whole figure, and then it is made as tall as we want
 import shoe
 for p in parts.values(): p['P']=p['P']+[0,shoe.SOLE,0]
@@ -65,5 +76,5 @@ for p in parts.values(): p.setdefault('blink',np.zeros((len(p['P']),3)))
 del parts['body']['blink']; order=['body','head','opacity']; 
 # where hands rest on this head, against the first trainer's head (shares of the body height), hair counted in
 FIRST=dict(top=.0944,back=-.0892,front=.0540,side=.0501); H_=J['head'][1]+.16; Pq=np.concatenate([p['P'][(p['W'][:,IX['head']]>.99)] for k,p in parts.items() if k!='body']); Pq=Pq[np.linalg.norm(Pq-J['tail'],axis=1)>.034] if 'tail' in J else Pq; Pq=(Pq-J['head'])/H_; upq=Pq[Pq[:,1]>.03]; new=dict(top=np.percentile(Pq[:,1],99.7),back=upq[:,2].min(),front=upq[(abs(upq[:,0])<.02)&(upq[:,1]>.055)][:,2].max(),side=np.abs(upq[upq[:,1]>.045][:,0]).max()); sz=(new['front']-new['back'])/(FIRST['front']-FIRST['back']); FIT=[round(float(v),4) for v in (new['side']/FIRST['side']*.97,new['top']/FIRST['top']*.965,sz,0,0,new['back']-FIRST['back']*sz)]; print('FIT',FIT)
-write(OUT+'.body',{k:parts[k] for k in order},J,PAR,skull=FIT,armsAt=ADIR,legsAt=LDIR,tilt=[3,7],**({'high':1} if ME['high'] else {}))
-save(OUT+'-head_color.webp',HC); save(OUT+'-head_rough.webp',np.repeat(HR[...,None],3,2),86,512); flat=np.zeros((64,64,3),np.float32)+[.5,.5,1]; save(OUT+'-head_normal.webp',flat); save(OUT+'-body_color.webp',BC); save(OUT+'-body_rough.webp',np.repeat(BR[...,None],3,2),86,512); save(OUT+'-body_normal.webp',BN,86,min(Z,1024)); hair.atlas(OUT); log('done')
+write(OUT+'.body',{k:parts[k] for k in order},J,PAR,skull=FIT,armsAt=ADIR,legsAt=LDIR,tilt=[3,7],**({'high':1} if ME['high'] else {}),**({'soft':1} if ME.get('soft') else {}))
+save(OUT+'-head_color.webp',HC); save(OUT+'-head_rough.webp',skinned(HR,hd.SKIN),90,512); save(OUT+'-head_normal.webp',relief(hd.RELIEF,Z),88,min(Z,1024)) if hd.RELIEF is not None else save(OUT+'-head_normal.webp',np.zeros((64,64,3),np.float32)+[.5,.5,1]); save(OUT+'-body_color.webp',BC); save(OUT+'-body_rough.webp',skinned(BR,outfit.SKIN),90,512); save(OUT+'-body_normal.webp',BN,86,min(Z,1024)); hair.atlas(OUT); log('done')

@@ -81,6 +81,14 @@ def settle(B,W,J,K,drop,soft):
         for k in arm: J[k]=J[k]+mv
         J['shoulder01.'+s]=f(J['shoulder01.'+s])
     return B,J,W
+def yoke(B,W,J,slope=11.,dip=.006,low=.004,past=.012,wide=.050):
+    "the top of the shoulders: one easy line from the side of the neck to the end of the shoulder, falling by slope degrees, with the muscle of the neck under it. past: how far the line goes on over the joint"
+    B=B.copy(); e=J['upperarm01.L']; xe=e[0]+past
+    for g in (1,-1):
+        ax=B[:,0]*g; k=(ax>.02)&(ax<xe+.04)&(B[:,1]>e[1]-.03)&(B[:,1]<J['neck02'][1]+.02); xs=np.linspace(.03,xe+.025,28); near_=lambda x: B[k&(np.abs(ax-x)<.009)]; top=np.array([near_(x)[:,1].max() for x in xs]); zt=np.array([(lambda q:q[np.argmax(q[:,1]),2])(near_(x)) for x in xs]); zt=np.convolve(np.r_[[zt[0]]*4,zt,[zt[-1]]*4],np.ones(9)/9,'valid'); x0=.062; yb=np.interp(e[0]-.004,xs,top)+low; line=yb+(xe-xs)*np.tan(np.radians(slope))-dip*np.sin(np.pi*np.clip((xs-x0)/(xe-x0),0,1))-.6*np.maximum(xs-xe+.02,0)**2/.02; want=line-top; w=S(.034,.066,xs)*S(xe+.024,xe-.004,xs); up=np.interp(ax,xs,want*w,left=0,right=0); z0=np.interp(ax,xs,zt); f=np.exp(-((B[:,2]-z0)/wide)**2)*S(.075,.0,np.interp(ax,xs,top)-B[:,1])*(ax>.02)*(ax<xe+.024)*(B[:,1]<J['neck02'][1]+.03); B[:,1]+=up*f
+    m=np.exp(-((np.abs(B[:,0])-.12)/.085)**4-((B[:,1]-e[1]-.03)/.06)**4)
+    for _ in range(4): B+=(AV@B-B)*(.4*m)[:,None]
+    return B
 def arms(B,W,J,K,PAR,file,part='arm'):
     """part leg does the same for the hip. How the shoulder has to change when the arm hangs, goes out to the side, overhead and to the front, so that it stays as full
     and as smooth as at rest: joints alone leave folds and pits there.

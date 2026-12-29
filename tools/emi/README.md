@@ -1,6 +1,6 @@
 # The trainers: made from numbers
 
-Hana, Emi and Ren are built here. Their faces, hair, eyes, skin, muscles and clothes are written in these files, so any of them can be changed by changing a number. All three are original characters and adults. Hana and Ren are drawn close to life, Emi like an animated figure. The two women share one build.
+Hana, Emi and Ren are built here. Their faces, hair, eyes, skin, muscles and clothes are written in these files, so any of them can be changed by changing a number. All three are original characters and adults. Hana and Ren are drawn close to life, Emi like an animated figure. Hana was rebuilt in December 2026: her build is measured from photographs of a top swimmer, and her face keeps the free body's own nose, lips and eyelids. Emi still has the build that both women had before; she gets Hana's when the owner has approved it.
 
 Only the starting body comes from elsewhere: the MakeHuman base mesh, its shape sliders and its joint weights, which are in the public domain (CC0). None of the MakeHuman or MPFB program code is used.
 
@@ -26,13 +26,17 @@ cp $WORK/emi/out/man* public/people/ && node tools/people/stamp.mjs
 
 | To change | File | Look for |
 | --- | --- | --- |
-| Height, build, shoulders, waist, legs, size of the head | `who.py` | `FIT` and `WOMAN` for both women, `REN` for Ren |
+| Height, build, shoulders, waist, legs, size of the head | `who.py` | `SWIM` and `HANA`, `FIT` and `WOMAN` for Emi, `REN` for Ren |
+| How level Hana's shoulders are | `who.py` | `settle` (turns the collarbones), `yoke` (the line from the neck to the shoulder), `tall` (the head back over the shoulders) |
+| Hana's nose, lips, eyes, jaw and smile | `who.py` | the `head`, `eyes`, `nose`, `mouth`, `chin` and `expression` sliders in `SWIM`; `push` in her `face` |
+| Collarbones and neck | `muscle.py` | `collar` |
 | Muscles | `muscle.py` | the lists `THIGH`, `SHANK`, `UPPER`, `FORE`, and the trunk below them; `muscle` in `who.py` says how strong |
 | Eye shape and size, nose, mouth, jaw, chin | `who.py` | `face` |
 | Brows, lips, hairline, shaved chin | `who.py` | `look` (Hana and Ren) |
-| Skin, blush, eye colour | `head.py` | `EM`, `HN`, `RN`, `iris` |
+| Skin, blush, eye colour | `head.py` | `EM` and `iris` for Emi, `RN` for Ren, `HL`, `paint_life` and `iris_life` for Hana |
 | Lashes | `lash.py`, `lash` in `who.py` | |
-| The women's hair: colours, fringe, ponytail | `hair.py`, `hairset` in `who.py` | |
+| Emi's hair, and both ponytails | `hair.py`, `hairset` in `who.py` | |
+| Hana's hair: parting, swept sides, hairline | `hair_life.py`; `HAIR_L` in `head.py` | `PART`, `sweep` |
 | Ren's hair | `hair_ren.py` | `tipy`, `part` |
 | The training kit | `sport.py` | `COL`, `fields`, `waist`, `cuff`; the colour of the tights is `leg` in `who.py` |
 | Shoes | `shoe.py` | `outline`, `make`, `paint` |
@@ -42,6 +46,10 @@ cp $WORK/emi/out/man* public/people/ && node tools/people/stamp.mjs
 ## The kit
 
 One design for everybody: a close, supportive top (cropped for the women, full length and tucked in for Ren), high opaque tights of the same length, white crew socks and plain white training shoes. No brand, no logo. The cloth is opaque: only large shapes show through it, as they would.
+
+## Skin that lets light in
+
+`soft=1` in `who.py` (Hana only, so far) marks the file, and `public/js/body.js` then lights the skin more softly: light goes a little way round the body, and the edge of a shadow is warm. The red channel of the two roughness pictures says where there is skin.
 
 ## Rules
 

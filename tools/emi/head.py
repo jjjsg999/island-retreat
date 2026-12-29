@@ -74,3 +74,68 @@ def paint_real(Z,pos,nor,ou,ao,hit,isl):
     c[isl==6]=over(c,hx('6A2A28'),np.ones_like(ax))[isl==6]; rim_=(isl==7)|(isl==8); c[rim_]=over(c,hx('CF8874'),np.full_like(ax,.75))[rim_]; rk=(S(-1,2,y)*S(17,25,ax)*rim_)[...,None]; c=c*(1-rk)+M['liner']*1.1*rk
     az=np.degrees(np.arctan2(ax,z-45)); hl=np.interp(az,*np.array(globals()[L_['hairline']]).T); st=np.sin(np.degrees(np.arctan2(ax,z-45))*2.1+n2*2.0)+np.sin(np.degrees(np.arctan2(ax,z-45))*5.3+n1*3); sc=(S(-5,11,y-hl+1.6*st+n2*1.2) if L_['shave'] else S(-1,12,y-hl+1.2*st+n2*.8-9*S(80,88,az)*S(118,108,az)))*fm; hair=M['hair']*(1+.16*noise(Z,1.4,8))[...,None]; c=c*(1-sc[...,None])+hair*sc[...,None]
     rough=np.where(lm>.5,.36 if not L_['shave'] else .42,.47)-.05*g(0,-34,6,9)*front; rough=rough*(1-sc)+.62*sc; return np.clip(c,0,1),rough.astype(np.float32),lm,sc
+
+# ---- a face painted like life, on the free body's own features: colour zones, pores, brows hair by hair, a hairline that thins out. Also a height picture for the fine relief ----
+HL={i:hx(c) for i,c in dict(skin='E5B99B',blush='CF6A58',warm='BD835F',deep='9C5C42',high='F6D6BD',lip='C46C66',lipin='8E403F',liner='1E1310',brow='2A1E1A',hair='120D0B',shadow='A36F58',cool='C9A48C').items()}
+HAIR_L=[(0,64),(14,64.5),(28,62),(42,55),(54,43),(63,27),(70,9),(76,-8),(83,-17),(88,-4),(97,8),(110,3),(124,-20),(145,-38),(180,-44)]
+RELIEF=SKIN=None
+def strokes(x,y,L,w,cap=1.):
+    "thin hairs drawn as lines of 4 points, w mm wide at the root and pointed at the end. Returns how much they cover"
+    out=np.zeros(x.shape,np.float32)
+    for p,k in L:
+        lo,hi=p.min(0)-w*2,p.max(0)+w*2; m=np.where((x>lo[0])&(x<hi[0])&(y>lo[1])&(y<hi[1]))
+        if len(m[0])==0: continue
+        d,t,_=dist(x[m],y[m],p); a=np.clip(1.25-d/(w*(1-.75*t)+.02),0,1)*k; out[m]=out[m]+(1-out[m])*a*cap
+    return out
+def paint_life(Z,pos,nor,ou,ao,hit,isl):
+    global RELIEF,SKIN
+    x,y,z=pos[...,0],pos[...,1],pos[...,2]; ax=np.abs(x); front=S(20,60,z); fm=(isl==1); M=HL; L_=who.ME['look']; px=Z/2048; rg=np.random.default_rng(5); H=np.zeros(x.shape,np.float32)
+    mask=lambda n,b=1.6: cv2.remap(cv2.GaussianBlur(cv2.imread(mh.D+f'textures/mpfb_{n}.jpg',0),(0,0),b).astype(np.float32)/255,(ou[...,0]*2048).astype(np.float32),((1-ou[...,1])*2048).astype(np.float32),cv2.INTER_LINEAR)
+    g=lambda cx,cy,rx,ry,p=2: np.exp(-(np.abs((ax-cx)/rx)**p+np.abs((y-cy)/ry)**p)); n0=noise(Z,60*px,1); n1=noise(Z,22*px,2); n2=noise(Z,7*px,3); n3=noise(Z,2.4*px,4); n4=noise(Z,1.0*px,6)
+    sm=fc.F_['seam']; my=float(np.interp(0,sm[:,0],sm[:,1])); ny_=fc.F_['nosey']; cy_=fc.F_['chiny']; mw=sm[-1,0]
+    c=np.broadcast_to(M['skin'],pos.shape).astype(np.float32).copy()
+    # colour zones: the forehead a little golden, the middle of the face warmer, the jaw and the mouth a little cooler
+    c=over(c,hx('E8BE96'),.35*front*S(18,40,y)); c=over(c,M['cool'],front*(.30*S(my+6,my-14,y)*S(cy_-30,cy_,y)+.16*g(17,my-2,9,12)))
+    c=over(c,M['blush'],L_['blush']*front*(.20*g(39,-24,19,14)+.24*g(0,ny_+6,12,9)+.05*g(0,40,40,14)+.10*g(0,cy_+8,13,8)+.05)); ear=mask('ears',4); c=over(c,M['blush'],.26*ear)
+    c=over(c,M['warm'],front*(.13*g(52,my+6,13,24)+.08*g(56,30,12,26))); c=over(c,M['high'],front*(.24*np.exp(-(ax/3.2)**2)*S(ny_+2,ny_+12,y)*S(10,-4,y)+.22*g(36,-16,12,5)+.10*g(0,40,24,12)+.10*g(0,cy_+10,9,6)))
+    c=over(c,M['deep'],(.50-.16*front)*np.clip(1-ao,0,1)**1.05)
+    # the planes of the face: a little shade beside the nose, in the eye sockets, under the cheekbones and at the temples
+    c=over(c,M['deep'],front*fm*(.15*np.exp(-((ax-13)/4.5)**2)*S(ny_-2,ny_+10,y)*S(16,2,y)+.16*g(17,9,7,8)+.13*g(47,-42,13,13)+.12*g(62,22,9,26)+.10*S(cy_+22,cy_+2,y)*S(26,50,ax)))
+    # mottling: blood and pigment are never even
+    c*=1+np.stack([.006*n0+.005*n1+.004*n2,.008*n0+.008*n1+.007*n2+.006*n3,.009*n0+.008*n1+.009*n2+.007*n3],-1)*(front*.7+.3)[...,None]; pore=np.clip(n4-.9,0,3)*(.35+.65*np.clip(g(0,-20,34,34)+g(0,40,40,20),0,1))*fm*front; c*=(1-.035*pore)[...,None]
+    for fx,fy,r,a in ((27,-31,.55,.30),(-41,-19,.45,.26),(35,-12,.40,.22),(-20,-26,.35,.20),(-33,my-12,.75,.55),(12,33,.35,.18)): c=over(c,hx('7A4A36'),a*np.exp(-((x-fx)**2+(y-fy)**2)/r**2)*front*fm)
+    H-=.42*pore+.05*n3*fm; H+=.25*n1*0
+    # eyelids
+    up,lo=curves(); du,tu,su=dist(ax,y,up); dl,tl,sl=dist(ax,y,lo); (xo,yo),(xi,yi)=fc.UP[0],fc.UP[3]; near=front*fm*S(92,104,z); above=near*(y>np.interp(ax,up[::-1,0],up[::-1,1])-1.)
+    c=over(c,M['shadow'],above*.42*np.exp(-(du/5.5)**2)*S(xi-6,xi+8,ax)); c=over(c,hx('8A6058'),near*.10*g(xi+4,-9,8,4.5)); c=over(c,hx('9C6A5C'),near*(y<np.interp(ax,lo[:,0],lo[:,1]))*.10*np.exp(-((dl-4)/3.6)**2))
+    fold=np.abs(du-(2.7+.7*np.sin(np.pi*np.clip(1-tu,0,1)))); c=over(c,hx('70402F'),above*.50*np.exp(-(fold/.50)**2)*S(xi+1,xi+7,ax)*S(xo+3,xo-3,ax)); H-=1.4*above*np.exp(-(fold/.55)**2)*S(xi+1,xi+7,ax)*S(xo+3,xo-3,ax)
+    w=L_['line']*np.interp(1-tu,[0,.25,.6,1],[.35,.75,1.05,.9]); line=above*S(1.05,.45,du/w)*S(xo+1.4,xo-.6,ax); c=over(c,M['liner'],.88*line)
+    below=near*(y<np.interp(ax,lo[:,0],lo[:,1])+.8)*(ax>xi); c=over(c,hx('5A342A'),below*.42*np.exp(-(dl/.6)**2)*S(xi+4,xo-4,ax)); c=over(c,hx('C98A78'),below*.35*np.exp(-((dl-.9)/.6)**2)); c=over(c,hx('C67C6C'),near*.75*np.exp(-(((ax-xi-.4)/1.5)**2+((y-yi)/1.2)**2)))
+    # brows, hair by hair
+    br=np.array(L_['brow'],float); t_=np.linspace(0,1,60); from scipy.interpolate import splprep,splev; tk,_=splprep(br.T,s=0,k=3); bl=np.array(splev(t_,tk)).T; db,tb,sb=dist(ax,y,bl); wd=np.interp(tb,[0,.10,.40,.72,1],L_['browis']); c=over(c,M['brow'],near*.34*np.exp(-(db/(wd*.95))**2)*np.interp(tb,[0,.15,.85,1],[.25,1,1,.5]))
+    for sg in (1,-1):
+        L=[]
+        for k in range(230):
+            t=rg.beta(1.05,1.15); b=np.array([np.interp(t,t_,bl[:,0]),np.interp(t,t_,bl[:,1])]); d=np.array([np.interp(min(1,t+.03),t_,bl[:,0]),np.interp(min(1,t+.03),t_,bl[:,1])])-np.array([np.interp(max(0,t-.03),t_,bl[:,0]),np.interp(max(0,t-.03),t_,bl[:,1])]); d/=np.linalg.norm(d); n=np.array([-d[1],d[0]]); o=rg.uniform(-1,1); hw=np.interp(t,[0,.10,.40,.72,1],L_['browis']); a=np.radians(np.interp(t,[0,.12,.4,1],[70,48,20,4])*np.clip(.55-.75*o,-.35,1.2)+rg.normal()*7); e=d*np.cos(a)+n*np.sin(a); ln=np.interp(t,[0,.3,.8,1],[4.6,6.6,5.6,3.6])*rg.uniform(.75,1.1); p0=b+n*o*hw*.85-e*ln*.35; s=np.linspace(0,1,4)[:,None]; q=p0+e*ln*s+d*(s**2)*ln*.18; q[:,0]*=sg; L.append((q,rg.uniform(.55,.95)*np.interp(t,[0,.08,.9,1],[.55,1,1,.8])))
+        st=strokes(np.where(near>.3,x,1e6),y,L,.24); c=over(c,M['brow'],st*.92); H+=.5*st
+    # lips: their own colour, fine upright creases, a soft edge, the line between them
+    lp=mask('lips',2.6)*fm*S(95,110,z); seam=np.interp(x,sm[:,0],sm[:,1]); v=y-seam; cr=cv2.remap(noise(Z,3.2,21),(x*13+Z/2).astype(np.float32),(y*1.6+Z/2).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); lm=S(.12,.92,lp)
+    c=over(c,M['lip'],lm*L_['lipk']*(.78+.03*cr)); c=over(c,M['lipin'],lm*np.where(v>0,.40,.26)*np.exp(-np.abs(v)/2.6)); c=over(c,hx('E9A79C'),lm*(v<0)*.30*np.exp(-(((ax-3)/8)**2+((v+5.0)/1.9)**2))); c*=(1-.018*lm*np.clip(-cr,0,2))[...,None]; H+=lm*.28*cr
+    c=over(c,hx('4A1E1E'),fm*S(100,112,z)*S(mw+1.0,mw-3,ax)*.86*np.exp(-(v/np.interp(ax,[0,mw*.6,mw],[.55,.50,.36]))**2)); c=over(c,M['deep'],fm*front*(.26*np.exp(-(((ax-mw-1.6)/2.0)**2+((y-sm[-1,1])/2.2)**2))+.20*np.exp(-((ax/9)**2+((y-L_['under'])/2.4)**2)))); c=over(c,M['high'],fm*front*.22*np.exp(-((ax-6)/6)**2)*np.exp(-((y-my-9.0+.10*ax)/1.1)**2))
+    # nostrils
+    c=over(c,hx('47201A'),front*fm*S(.62,.30,ao)*g(7,ny_,9,7,4)*.85)
+    c[isl==6]=over(c,hx('5A2222'),np.ones_like(ax))[isl==6]; rim_=(isl==7)|(isl==8); c[rim_]=over(c,hx('C78274'),np.full_like(ax,.80))[rim_]; rk=(S(-1,1.5,y)*S(xi+2,xi+8,ax)*rim_)[...,None]; c=c*(1-.8*rk)+M['liner']*.8*rk
+    # the hairline: hairs thin out towards the skin, along their own direction
+    az=np.degrees(np.arctan2(x,z-45)); aa=np.abs(az); hl=np.interp(aa,*np.array(globals()[L_['hairline']]).T)+1.6*np.sin(az*.21+1)+1.1*np.sin(az*.55+2); vv=y-hl-9*S(80,88,aa)*S(118,108,aa); fine=cv2.remap(noise(Z,1.5,31),(az*9+vv*1.2+Z/2).astype(np.float32),(vv*2.2+Z/2).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); clump=cv2.remap(noise(Z,5,32),(az*7+Z/2).astype(np.float32),(vv*1.5+Z/2).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+    sc=(S(-4,13,vv+1.6*clump)*.70+.45*S(-4,9,vv)*S(.4,1.6,fine+S(-5,12,vv)*2.2-.7)); sc=np.clip(np.maximum(sc,S(9,15,vv)),0,1)*fm; hair=M['hair']*(1+.22*fine)[...,None]; c=c*(1-sc[...,None])+hair*sc[...,None]
+    rough=.50+.030*n2+.03*np.clip(n4,0,2)-.07*front*(g(0,-20,9,20)+.7*g(0,42,26,14)+.5*g(0,cy_+10,12,8)); rough=np.where(lm>.5,.40-.03*cr,rough); rough=rough*(1-sc)+.66*sc; RELIEF=(H*(1-sc)).astype(np.float32); SKIN=(1-sc).astype(np.float32); return np.clip(c,0,1),rough.astype(np.float32),lm,sc
+def iris_life(n=760):
+    "an eye like life: brown, with fibres, a soft darker rim, and a white that is never quite white"
+    yy,xx=np.mgrid[:n,:n].astype(np.float32); x=(xx+.5)/n*2-1; y=1-(yy+.5)/n*2; r=np.hypot(x,y); a=np.arctan2(y,x); an=np.where(r<.72,r/.72*32,32+(r-.72)/.28*63); q=an/fc.F_['iris']; rg=np.random.default_rng(4); f=np.zeros_like(r)
+    for k in range(6,110): f+=rg.normal()*np.cos(a*k+rg.uniform(0,6.28)+q*rg.normal()*2.2)/(k**.25)
+    f/=f.std(); bl=cv2.GaussianBlur(rg.normal(size=(n,n)).astype(np.float32),(0,0),26); bl/=bl.std()
+    c=np.broadcast_to(hx('E9E2DC'),(n,n,3)).astype(np.float32).copy(); c=over(c,hx('CFA79C'),.60*S(30,70,an)+.05*bl); c=over(c,hx('8E7268'),.72*S(-.10,.42,y/.62)); 
+    for _ in range(26):
+        t=rg.uniform(0,6.28); t=t if abs(np.sin(t))<.6 else rg.normal()*.35+np.pi*rg.integers(0,2); p=np.array([[np.cos(t+w)*(.98-k*.055),np.sin(t+w)*(.98-k*.055)] for k,w in enumerate(np.cumsum(rg.normal(size=6)*.035))]); d,tt,_=dist(x,y,p); c=over(c,hx('B4584E'),.30*np.clip(1.3-d/(.0045*(1.2-tt)),0,1)*(1-tt*.6))
+    col=np.broadcast_to(hx('3A2013'),(n,n,3)).astype(np.float32).copy(); col=over(col,hx('6E4024'),np.clip(.30+.30*f,0,1)*S(.36,.55,q)*S(1.0,.72,q)); col=over(col,hx('925A30'),.30*S(.45,-.75,y/.6)*S(.40,.60,q)*S(.95,.75,q)); col=over(col,hx('2A160D'),.40*np.exp(-((q-.40)/.08)**2)+.60*S(.74,1.0,q)+.55*S(-.15,.52,y/.62)); col=over(col,hx('070504'),S(.375,.335,q)); c=over(c,col,S(1.045,.955,q)*.985)
+    w=lambda cx,cy,rx,ry,e=.25: S(1+e,1-e,np.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2)); c=over(c,[1,1,1],.95*w(-.135,.155,.060,.072)); c=over(c,[1,.97,.93],.28*w(.13,-.20,.10,.045,.6)); return np.clip(c,0,1)

@@ -3,11 +3,19 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = '8d278358';
+const STAMP = '8520b9e0';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
 // The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.
 const file = async name => { const zip = 'DecompressionStream' in globalThis, r = await fetch(`people/${name}.body${zip ? 'z' : ''}?${STAMP}`); if (!r.ok) throw new Error(name); return (zip ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer(); };
+// Skin lets light in: it goes on a little way round the body, and red goes furthest, so edges of light and shadow are soft and warm. The red channel of the roughness picture says where there is skin.
+const swap = (s, a, b) => { if (a.test ? !a.test(s) : !s.includes(a)) console.warn('skin: the library has changed:', a); return s.replace(a, b); }, soften = m => {
+  m.onBeforeCompile = s => { const C = T.ShaderChunk; let f = s.fragmentShader;
+    f = swap(f, '#include <common>', '#include <common>\nfloat skinny = 0.;\nvec3 bleed( const in float s ) { return mix( vec3( s ), pow( vec3( max( s, 1e-4 ) ), vec3( .55, .95, 1.1 ) ), skinny ); }');
+    f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nskinny = smoothstep( .2, .8, texelRoughness.r );');
+    f = swap(f, '#include <lights_physical_pars_fragment>', swap(C.lights_physical_pars_fragment, 'reflectedLight.directDiffuse += irradiance *', 'vec3 far = vec3( .42, .20, .13 ) * skinny; reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + far ) / ( 1. + far ) ) * directLight.color *'));
+    f = swap(f, '#include <lights_fragment_begin>', swap(C.lights_fragment_begin, /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap.*\)) : 1\.0;/, 'directLight.color *= ( directLight.visible && receiveShadow ) ? bleed( $1 ) : vec3( 1. );'));
+    s.fragmentShader = f; }; m.customProgramCacheKey = () => 'skin'; return m; };
 export async function loadBody(name) {
   const L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${name}-${f}.webp?${STAMP}`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
   const [buf, bc, bn, br, hc, hn, hr, oc] = await Promise.all([file(name), get('body_color', 1), get('body_normal'), get('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), get('opacity_color', 1)]);
@@ -15,8 +23,8 @@ export async function loadBody(name) {
   for (const [b, p, j] of head.bones) { const o = new T.Bone(); o.name = b; rest[b] = new T.Vector3(...j); parent[b] = p; bones[b] = o; list.push(o); if (p) { bones[p].add(o); o.position.copy(rest[b]).sub(rest[p]); } else o.position.copy(rest[b]); }
   const group = new T.Group(); group.add(bones.pelvis); group.updateMatrixWorld(true); const skel = new T.Skeleton(list);
   // One picture each for the body with its clothes, the head, and the fine hair.
-  const made = (map, normalMap, roughnessMap, k) => { const m = new T.MeshPhysicalMaterial({ map, normalMap, roughnessMap, roughness: 1, specularIntensity: .45 }); m.normalScale.set(k, k); return m; };
-  const mats = { body: made(bc, bn, br, 1), head: made(hc, hn, hr, .8), opacity: new T.MeshPhysicalMaterial({ map: oc, roughness: .75, specularIntensity: .25, alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide }) };
+  const made = (map, normalMap, roughnessMap, k, shine) => { const m = new T.MeshPhysicalMaterial({ map, normalMap, roughnessMap, roughness: 1, specularIntensity: head.soft ? shine : .45 }); m.normalScale.set(k, k); return head.soft ? soften(m) : m; };
+  const mats = { body: made(bc, bn, br, 1, .20), head: made(hc, hn, hr, .8, .36), opacity: new T.MeshPhysicalMaterial({ map: oc, roughness: head.soft ? .62 : .75, specularIntensity: head.soft ? .14 : .25, alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide }) };
   for (const [k, d] of Object.entries(head.parts)) {
     // Places are stored as whole numbers of 1/25000 metre.
     const g = new T.BufferGeometry(), p = arr(d.pos), m = p.length / 4, q = new Float32Array(m * 3), at = (n, a, c, whole) => g.setAttribute(n, new T.BufferAttribute(a, c, whole)); for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) q[i * 3 + j] = p[i * 4 + j] / 25000 + (j === 1 ? 1 : 0);
