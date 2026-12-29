@@ -71,8 +71,8 @@ def make(B,W,J,Z,log,AD):
         d=((X-B)*N).sum(1)+off; return B+N*np.maximum(d,least)[:,None]   # only outwards, so that painted lines stay straight
     tuck=0 if crop else S(waist(J)+.030,waist(J)+.004,B[:,1]); nav=0 if crop else np.exp(-(((B-(J['spine04']+np.array([0,.02,.12])))/[.05,.05,.12])**2).sum(1)); XT=sheet(.0028-.0030*tuck,14 if crop else 16,.5,np.maximum(S(.006,.035,ft)*.5*(1-tuck),nav),-.0002)
     if 'wrap' in K_:
-        g,d_=wrap(B,W,J,hemline(J)); deep=S(.006,.030,ft)*S(hemline(J),hemline(J)+.05,B[:,1])
-        lie=1-S(.12,.45,N[:,1])*S(J['upperarm01.L'][1]-.055,J['upperarm01.L'][1]-.015,B[:,1]); XT=B+d_*(np.maximum(g,.0026*(1-deep)-.030*deep)*S(-.012,.010,ft)*lie)[:,None]
+        g,d_=wrap(B,W,J,hemline(J)); near_=S(.050,.004,ft)*S(.20,-.35,N[:,2]); g=g*(1-near_)+np.minimum(g,.0030)*near_; deep=S(.006,.030,ft)*S(hemline(J),hemline(J)+.05,B[:,1])
+        lie=1-S(.12,.45,N[:,1])*S(J['upperarm01.L'][1]-.055,J['upperarm01.L'][1]-.015,B[:,1]); XT=B+d_*(np.maximum(g,(.0026+.0014*S(.030,.004,ft))*(1-deep)-.030*deep)*S(-.012,.004,ft)*lie)[:,None]
         # the straps lie flat on the shoulder: there the cloth follows the skin, made smoother, and always stays above it
         XT=XT+N*(.0030*(1-lie))[:,None]; q=(1-lie)*S(-.02,.0,ft)
         X0=XT.copy()
@@ -106,7 +106,7 @@ def make(B,W,J,Z,log,AD):
     if not BARE:
         # the binding along the edges of the top is a strip of its own, so that its lines are sharp
         TW=.0068+(.010*S(J['upperarm01.L'][1]-.005,J['upperarm01.L'][1]+.012,A_['P'][:,1]) if 'wrap' in K_ else 0.); parts.append(clip(t,col('T'),np.minimum(ft-TW,1 if crop else A_['P'][:,1]-waist(J)+.022))); tb,cb=clip(t,col('T')|{'f':(ft-TW)[:,None]},np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)-.05)); tb,cb=clip(tb,cb,-cb['f'][:,0]); cb['P']=cb['P']+cb['N']*.0008; cb['U']=np.tile(TRIMUV,(len(cb['P']),1)); cb.pop('f'); parts.append(hem(tb,cb,.0028))
-    low=A_['P'][:,1]-(cuff(J)+.010); fm=np.maximum(np.maximum(np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)+.022),fl),np.where(A_['a'][:,0]>.2,-1,-low)); parts.append(tidy(t[~(fm[t].min(1)>.0055)],dict(P=A_['P'],N=A_['N'],U=A_['U'],W=A_['W'],D=A_['D'])))
+    low=A_['P'][:,1]-(cuff(J)+.010); fm=np.maximum(np.maximum(np.minimum(ft,1 if crop else A_['P'][:,1]-waist(J)+.022),fl),np.where(A_['a'][:,0]>.2,-1,-low)); skin_=dict(P=A_['P'],N=A_['N'],U=A_['U'],W=A_['W'],D=A_['D']); parts.append(clip(t,skin_,.0032-fm) if 'wrap' in K_ else tidy(t[~(fm[t].min(1)>.0055)],skin_))   # skin that goes on far under the cloth would come through it when a limb moves
     for s,g in (('L',1),('R',-1)): parts.append(shoe.make(B,legw,J,s,g,KEEP,TRIMUV))
     n=0; P={k:[] for k in 'PNUWD'}; I=[]
     for a,c in parts: I.append(a+n); n+=len(c['P']); [P[k].append(c[k]) for k in P]
