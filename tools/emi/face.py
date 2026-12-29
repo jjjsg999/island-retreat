@@ -5,8 +5,8 @@ import cv2
 _u=np.zeros((NB,2)); [_u.__setitem__(a,VT[b]) for q in FB for a,b in q]; EAR=(lambda im:im[np.clip(((1-_u[:,1])*2048).astype(int),0,2047),np.clip((_u[:,0]*2048).astype(int),0,2047)]/255.)(cv2.GaussianBlur(cv2.imread(mh.D+'textures/mpfb_ears.jpg',0),(0,0),6))
 HEAD=np.array(sorted({a for n in (1,6,7,8) for i in ISL[n] for a,_ in FB[i]}))
 SOCK=np.array(sorted({a for n in (7,8) for i in ISL[n] for a,_ in FB[i]}))
-EYE=dict(c=(30.0,.4),R=24.,front=134.)       # the eyeball: where its middle is, how big it is, how far forward it comes
-UP=[(52.6,2.6),(50.5,12.6),(24.5,14.6),(14.0,-3.8)]; LOW=[(14.0,-3.8),(20,-11.0),(44,-12.2),(52.6,2.6)]   # the opening of the eye, seen from the front
+from who import ME
+F_=ME['face']; EYE=F_['eye']; UP,LOW=F_['up'],F_['low']   # the eyeball (its middle, its size, how far forward it comes), and the opening of the eye seen from the front
 bez=lambda p,t:(lambda a,b,c,d:a*(1-t)**3+b*3*t*(1-t)**2+c*3*t*t*(1-t)+d*t**3)(*[np.array(q,float)[None] for q in p])
 def mirror(V):
     from scipy.spatial import cKDTree
@@ -14,35 +14,31 @@ def mirror(V):
 def ball(x,y,r): return EYE['front']-EYE['R']+np.sqrt(np.maximum(r*r-(x-EYE['c'][0])**2-(y-EYE['c'][1])**2,1))
 def face(V,mi):
     P=V[:NB]*1000; ey=P[LID][:,1].mean(); P=P-[0,ey,0]; x,y,z=P.T; h=np.zeros(NB,bool); h[HEAD]=True; X=P.copy()
-    f=S(-150,-100,y)*S(20,70,z)                        # how much a point belongs to the face
-    # shorter below the eyes, a slim jaw, a small pointed chin
-    Y=np.interp(y,[-140,-104,-85,-63,-50,-31,-5,20,60,116],[-134,-84.5,-69.5,-50.5,-37.5,-24,-4,19,57,113]); Y=np.where(h&(y>-140),y+(Y-y)*S(10,60,z),y)
+    # each part of the face at the height we want
+    Y=np.interp(y,*F_['heights']); Y=np.where(h&(y>F_['heights'][0][0]),y+(Y-y)*S(10,60,z),y)
     # the outline seen from the front: half widths wanted at each height
-    want=np.array([(-72,36),(-65,43),(-57,49.5),(-48,55.5),(-39,60),(-30,62.5),(-15,65),(0,66),(20,67.5),(45,66),(70,60)],float); kk=np.ones(len(want)); X[:,1]=Y; face_=h&(z>5)&(EAR<.02)&(y>np.interp(z,[20,110],[-57,-112])); fade=S(-10,40,z)*h*S(-34,0,y-np.interp(z,[20,110],[-57,-112]))
+    want=np.array(F_['outline'],float); jaw=F_['jaw']; kk=np.ones(len(want)); X[:,1]=Y; face_=h&(z>5)&(EAR<.02)&(y>np.interp(z,[20,110],jaw)); fade=S(-10,40,z)*h*S(-34,0,y-np.interp(z,[20,110],jaw))
     for _ in range(12):
         xs=np.abs(x)*(1+(np.interp(Y,want[:,0],kk)-1)*fade); have=np.array([np.max(xs[face_&(np.abs(Y-q)<4.5)]) for q in want[:,0]]); kk*=(want[:,1]/have)**.7; kk[1:-1]=.25*kk[:-2]+.5*kk[1:-1]+.25*kk[2:]
     k=1+(np.interp(Y,want[:,0],kk)-1)*fade; print('outline',np.round(kk,2),np.round(have,1))
     X[:,0]=x*k; X[:,1]=Y
-    # nose: small, short, with a low soft bridge
-    ax=np.abs(X[:,0]); yy=X[:,1]; nz=np.exp(-(ax/11.5)**4)*S(-44,-34,yy)*(1-S(6,20,yy)); plane=138.; X[:,2]-=nz*np.maximum(z-plane,0)*np.interp(yy,[-42,-34,-24,-13,0,10],[.10,.20,.28,.40,.30,.1])
-    X[:,0]*=1-.36*np.exp(-((yy+30)/10)**2)*np.exp(-(ax/17)**4)*S(134,146,z)
+    # the old nose goes back
+    n_=F_['nose']; tipy=n_['tip']; ax=np.abs(X[:,0]); yy=X[:,1]; nz=np.exp(-(ax/11.5)**4)*S(tipy-19.2,tipy-9.2,yy)*(1-S(6,20,yy)); X[:,2]-=nz*np.maximum(z-n_['plane'],0)*np.interp(yy-tipy,[-17.2,-9.2,.8,11.8,24.8,34.8],[.10,.20,.28,.40,.30,.1])
+    X[:,0]*=1-n_['narrow']*np.exp(-((yy-tipy+5.2)/10)**2)*np.exp(-(ax/17)**4)*S(n_['plane']-4,n_['plane']+8,z)
     # smooth forehead and brow
-    X[:,2]+=(1-S(34,50,ax))*np.exp(-((yy-9)/11)**2)*1.8+np.exp(-((yy-34)/22)**2)*np.exp(-(ax/45)**2)*1.5
-    # fuller cheeks, just below the eyes
-    X[:,2]+=3.2*np.exp(-((ax-34)/14)**2-((yy+22)/12)**2); X[:,1]+=1.0*np.exp(-((ax-32)/13)**2-((yy+26)/12)**2)
-    X[:,2]+=3.4*np.exp(-((ax-16)/8)**2-((yy-9)/10)**2)
-    # chin comes forward a little
-    X[:,2]+=4.0*np.exp(-(ax/13)**2-((yy+79)/11)**2)*S(80,120,z)
-    # a smaller mouth with the corners just turned up, lips less thick and less pushed out
-    ax=np.abs(X[:,0]); yy=X[:,1]; c=-50.2; m=np.exp(-(ax/27)**4-(np.abs(yy-c)/12)**4)*S(110,125,z); X[:,0]*=1-.13*m; X[:,1]+=m*(-(yy-c)*np.where(yy>c,.26,.24)+3.6*S(5,21,ax)); X[:,2]-=m*np.maximum(X[:,2]-141,0)*.36
-    # the tip of the nose is finer and turned up a little
-    t=np.exp(-(ax/9)**2-((yy+28)/7)**2)*S(144,150,z); X[:,1]-=.6*t
-    # the nose is drawn afresh: a smooth sheet between the cheeks, then a small soft nose of our own
-    ax=np.abs(X[:,0]); yy=X[:,1]; X=fair(X,h&(ax<np.interp(yy,[-40,-30,-20,0,12],[12,16.5,16,11.5,9]))&(yy>-37.5)&(yy<13)&(X[:,2]>95)); ax=np.abs(X[:,0]); yy=X[:,1]; nz=h&(X[:,2]>95)
-    hgt=np.interp(yy,[-33.5,-31.5,-29.5,-27.2,-24.8,-21,-14,-6,2,10,18],[0,1.0,4.2,7.6,8.9,7.8,5.4,3.5,2.2,1.0,0]); sg=np.interp(yy,[-33,-27,-22,-12,0,12],[5.8,5.6,5.2,5.4,6.2,8.0]); X[:,2]+=nz*(hgt*np.exp(-(ax/sg)**2)+1.5*np.exp(-((ax-6.8)/2.8)**2-((yy+28.2)/2.7)**2))
+    X[:,2]+=(1-S(34,50,ax))*np.exp(-((yy-9)/11)**2)*F_['brow'][0]+np.exp(-((yy-34)/22)**2)*np.exp(-(ax/45)**2)*F_['brow'][1]
+    # cheeks, eye sockets and the hollow under the cheekbone: (how much, x, y, width, height)
+    for am,cx,cy,rx,ry in F_['swell']: X[:,2]+=am*np.exp(-((ax-cx)/rx)**2-((yy-cy)/ry)**2)
+    X[:,1]+=F_['lift']*np.exp(-((ax-32)/13)**2-((yy+26)/12)**2)
+    am,cy,rx,ry=F_['chin']; X[:,2]+=am*np.exp(-(ax/rx)**2-((yy-cy)/ry)**2)*S(80,120,z)
+    # the mouth: its height, how much narrower, how much thinner above and below, how far the corners turn up, how far it goes back
+    c,nr,tu_,tl_,cor,back,pl=F_['mouth']; ax=np.abs(X[:,0]); yy=X[:,1]; m=np.exp(-(ax/27)**4-(np.abs(yy-c)/12)**4)*S(110,125,z); X[:,0]*=1-nr*m; X[:,1]+=m*(-(yy-c)*np.where(yy>c,tu_,tl_)+cor*S(5,21,ax)); X[:,2]-=m*np.maximum(X[:,2]-pl,0)*back
+    # the nose is drawn afresh: a smooth sheet between the cheeks, then a nose of our own
+    ax=np.abs(X[:,0]); yy=X[:,1]; X=fair(X,h&(ax<np.interp(yy,*n_['patch']))&(yy>n_['from'])&(yy<13)&(X[:,2]>95)); ax=np.abs(X[:,0]); yy=X[:,1]; nz=h&(X[:,2]>95)
+    hgt=np.interp(yy,*n_['height']); sg=np.interp(yy,*n_['width']); am,cx,rx,cy,ry=n_['wing']; X[:,2]+=nz*(hgt*np.exp(-(ax/sg)**2)+am*np.exp(-((ax-cx)/rx)**2-((yy-cy)/ry)**2))
     print('nose',X[nz&(ax<1)][:,2].max().round(1))
     # the neck smooth
-    q=h*S(-52,-66,y)*S(62,45,z)*S(-60,-20,z)*S(-150,-120,y)
+    q=h*S(jaw[0]+5,jaw[0]-9,y)*S(62,45,z)*S(-60,-20,z)*S(-150,-120,y)
     for _ in range(14): X+=(q*.5)[:,None]*((AV@X)-X)
     P1=X
     # the eyelids take our own shape and lie on the eyeball
@@ -65,5 +61,6 @@ def eyeballs(ey):
     c=np.array([EYE['c'][0],EYE['c'][1],EYE['front']-EYE['R']]); return {s:((c*[g,1,1]+[0,ey,0])/1000,EYE['R']/1000) for s,g in (('L',1),('R',-1))}
 def shape():
     "the whole body in metres, with our face, and the height of the eyes in mm"
-    from who import EMI
-    V,_,_=mh.shape(EMI); mi,_=mirror(V); P,ey=face(V,mi); V[:NB]=(P+[0,ey,0])/1000; return V,ey
+    V,_,_=mh.shape(ME); V=V*ME['pre']
+    if 'waist' in ME: k,at,sp=ME['waist']; H=V[:NB,1].max(); V[:,0]*=1+k*np.exp(-((V[:,1]/H-at)/sp)**2)*S(.24,.19,np.abs(V[:,0]))   # the sliders make the waist of a strong man too narrow
+    mi,_=mirror(V); P,ey=face(V,mi); V[:NB]=(P+[0,ey,0])/1000; return V,ey

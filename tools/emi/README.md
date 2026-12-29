@@ -1,43 +1,54 @@
-# Emi: a trainer made from numbers
+# The trainers: made from numbers
 
-Hana and Ren are put together from a library of ready-made people. Emi is not: her face, hair, eyes, skin and clothes are written in these files, so any of them can be changed by changing a number. She is an original character, an adult athlete in an anime-influenced style.
+Hana, Emi and Ren are built here. Their faces, hair, eyes, skin, muscles and clothes are written in these files, so any of them can be changed by changing a number. All three are original characters and adults. Hana and Ren are drawn close to life, Emi like an animated figure. The two women share one build.
 
-Only her starting body comes from elsewhere: the MakeHuman base mesh, its shape sliders and its joint weights, which are in the public domain (CC0). None of the MakeHuman or MPFB program code is used.
+Only the starting body comes from elsewhere: the MakeHuman base mesh, its shape sliders and its joint weights, which are in the public domain (CC0). None of the MakeHuman or MPFB program code is used.
 
-## Building her
+## Building one
+
+`who` is `woman` (Hana), `emi` or `man` (Ren).
 
 ```
 pip install bpy opencv-python-headless numpy scipy        # bpy is only used to work out soft shade
 export WORK=/some/folder                                   # the default is work/, which git ignores
 git clone --depth=1 https://github.com/makehumancommunity/mpfb2 $WORK/mpfb2
-python tools/emi/make.py 1024                              # a quick try, under a minute
-node tools/emi/look.cjs out.jpg emi face,q,bust,full 4 600 700
-python tools/emi/make.py                                   # full size, about two and a half minutes
-cp $WORK/emi/out/emi* public/people/ && node tools/people/stamp.mjs
+python tools/emi/make.py 1024 man                          # a quick try, under a minute
+node tools/emi/look.cjs out.jpg man face,q,bust,full 4 600 700
+python tools/emi/make.py 2048 man                          # full size, about a minute and a half. One at a time: each needs about 5 GB of memory
+cp $WORK/emi/out/man* public/people/ && node tools/people/stamp.mjs
 ```
 
-`look.cjs` draws the new build in the inn's light. A view can name a pose and how far the eyes are shut: `bust:turnL`, `eye:stand:1`. `PY` names the Python to use for joining pictures.
+`look.cjs` draws the new build in the inn's light. A view can name a pose and how far the eyes are shut: `bust:turnL`, `eye:stand:1`. `PY` names the Python to use for joining pictures. `BARE=1` before `make.py` leaves the top off, to judge the shape of the back and chest; never copy such a build into the app.
+
+**After a change to the build or the joints**, or to the arm or leg code in `public/js/figure.js`, build once, run `node tools/emi/arms.cjs man`, and build again. It writes down how the app turns the joints when an arm hangs, goes out, goes overhead or reaches forward, and when a leg folds. `make.py` uses that to correct the shoulders and hips in those places, and the app mixes the corrections as the limbs move (`arm` and `leg` in `public/js/body.js`). Without it raised arms leave pits at the shoulder.
 
 ## What to change
 
 | To change | File | Look for |
 | --- | --- | --- |
-| Height, build, shoulders, legs | `who.py` | the sliders |
-| Eye shape and size, nose, mouth, jaw, chin | `face.py` | `UP`, `LOW`, `EYE`, `want`, `hgt` |
-| Skin, blush, lips, brows, eye colour | `head.py` | `EM`, `iris` |
-| Lashes | `lash.py` | |
-| Hair colour, fringe, temple locks, ponytail | `hair.py` | `ROOT`, `MID`, `TIP`, `R`, `L_` |
-| Clothes: colours, neckline, hem, waist | `outfit.py` | `COL`, `fields` |
-| Size of the head, overall height | `make.py` | `HS`, `SC` |
+| Height, build, shoulders, waist, legs, size of the head | `who.py` | `FIT` and `WOMAN` for both women, `REN` for Ren |
+| Muscles | `muscle.py` | the lists `THIGH`, `SHANK`, `UPPER`, `FORE`, and the trunk below them; `muscle` in `who.py` says how strong |
+| Eye shape and size, nose, mouth, jaw, chin | `who.py` | `face` |
+| Brows, lips, hairline, shaved chin | `who.py` | `look` (Hana and Ren) |
+| Skin, blush, eye colour | `head.py` | `EM`, `HN`, `RN`, `iris` |
+| Lashes | `lash.py`, `lash` in `who.py` | |
+| The women's hair: colours, fringe, ponytail | `hair.py`, `hairset` in `who.py` | |
+| Ren's hair | `hair_ren.py` | `tipy`, `part` |
+| The training kit | `sport.py` | `COL`, `fields`, `waist`, `cuff`; the colour of the tights is `leg` in `who.py` |
+| Shoes | `shoe.py` | `outline`, `make`, `paint` |
 
 `sculpt.py`, `lib.py`, `rig.py`, `mh.py` and `base.py` are tools the others share. `rig.py` writes the `.body` file, whose form is described in `tools/people/README.md`.
 
-## Rules for her
+## The kit
 
-- No game or film character, and nobody real. If a change makes her look like one, change it back.
-- She stays an adult, and her clothes stay ordinary sportswear.
-- She speaks with Hana's recordings (`VOICE` in `public/js/sound.js`).
+One design for everybody: a close, supportive top (cropped for the women, full length and tucked in for Ren), high opaque tights of the same length, white crew socks and plain white training shoes. No brand, no logo. The cloth is opaque: only large shapes show through it, as they would.
+
+## Rules
+
+- No game or film character, and nobody real. Photographs of athletes were used only to learn about proportions and the cut of sports clothes, never for a face. If a change makes a trainer look like a real person or a known character, change it back.
+- They stay adults, and their clothes stay ordinary sportswear.
+- Emi speaks with Hana's recordings (`VOICE` in `public/js/sound.js`).
 
 ## Checks
 
-The same as for the others: `tests/shapes.cjs`, `tests/strip.cjs` with `emi` as the trainer, and `tests/live.cjs`.
+`tests/shapes.cjs`, `tests/strip.cjs` with each trainer, and `tests/live.cjs`.

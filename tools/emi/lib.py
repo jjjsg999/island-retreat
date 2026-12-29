@@ -1,6 +1,6 @@
 # lib.py: small tools: smoother mesh, picture painting by place, light, noise, the file writer
 from sculpt import *
-import cv2,json,struct
+import cv2,json,struct,os
 hx=lambda h: np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])
 def subdivide(q,cols,uvs,lin=()):
     """Catmull-Clark. q: n x 4 points; cols: name -> per point values; uvs: name -> n x 4 x k values; lin: names that are only averaged. Edges of the sheet stay where they are."""
@@ -67,3 +67,44 @@ def cut(p,k=3):
     p=np.array(p,float)
     for _ in range(k): a=p; b=np.roll(p,-1,0); p=np.stack([a*.75+b*.25,a*.25+b*.75],1).reshape(-1,2)
     return [tuple(x) for x in p]
+def four(W):
+    "four joints a point; the fifth is taken off all of them, so that nothing jumps where one joint takes over from another"
+    top=np.argsort(-W,1)[:,:5]; w=np.take_along_axis(W,top,1); w=np.maximum(w[:,:4]-w[:,4:],0); R=np.zeros_like(W); np.put_along_axis(R,top[:,:4],w/w.sum(1,keepdims=True),1); return R
+def settle(B,W,J,K,drop,soft):
+    "natural shoulders: the collar bones sink by drop degrees, and the arms take over from the trunk more softly"
+    B=B.copy(); J={k:v.copy() for k,v in J.items()}; I={k:i for i,k in enumerate(K)}; W=W.copy(); e=J['upperarm01.L']; q=np.exp(-((np.abs(B[:,0])-e[0]+.01)/.085)**4-((B[:,1]-e[1]-.02)/.12)**4)
+    for _ in range(soft): W+=(AV@W-W)*(.6*q)[:,None]
+    W=four(W)
+    for s,g in (('L',1),('R',-1)):
+        arm=[k for k in K if k.endswith('.'+s) and k.startswith(('upperarm','lowerarm','wrist','finger'))]; col=[k for k in K if k.endswith('.'+s) and k.startswith(('clavicle','shoulder'))]; wa=W[:,[I[k] for k in arm]].sum(1)[:,None]; wc=W[:,[I[k] for k in col]].sum(1)[:,None]
+        a=np.radians(-drop*g); R=np.array([[np.cos(a),-np.sin(a),0],[np.sin(a),np.cos(a),0],[0,0,1]]); c=J['clavicle.'+s]; f=lambda p: (p-c)@R.T+c; e=J['upperarm01.'+s]; mv=f(e)-e; B=B*(1-wa-wc)+f(B)*wc+(B+mv)*wa
+        for k in arm: J[k]=J[k]+mv
+        J['shoulder01.'+s]=f(J['shoulder01.'+s])
+    return B,J,W
+def arms(B,W,J,K,PAR,file,part='arm'):
+    """part leg does the same for the hip. How the shoulder has to change when the arm hangs, goes out to the side, overhead and to the front, so that it stays as full
+    and as smooth as at rest: joints alone leave folds and pits there.
+    The skin is turned by the joints as the app does it and smoothed, and then gets the shape that it had at rest laid back on it. Returns the changes at rest, one after the other, and which way the arm points in each"""
+    PO=dict(arm=('down','out','up','front'),leg=('fours','fold','lunge'))[part]; up_,lo_='upper'+part+'01.L','lower'+part+'01.L'
+    if not os.path.exists(file) or PO[0] not in json.load(open(file)): print('no',part,'in',file,': run arms.cjs and build again'); return np.zeros((len(B),len(PO),3)),[]
+    G=json.load(open(file)); D=np.zeros((len(B),len(PO),3)); dirs=[]; nb=np.array([AV.indices[AV.indptr[i]] for i in range(NB)]); e0=J[up_]; u0=J[lo_]-e0; dirs.append(u0/np.linalg.norm(u0))
+    def smooth(X,n):
+        X=X.copy()
+        for _ in range(n): X+=(AV@X-X)*.5
+        return X
+    def frame(X): N=normals(X,T); t=X[nb]-X; t-=N*(t*N).sum(1,keepdims=True); t/=np.maximum(np.linalg.norm(t,axis=1,keepdims=True),1e-12); return np.stack([t,np.cross(N,t),N],2)
+    if part=='arm': r=np.linalg.norm((np.abs(B[:,[0]])*[1,0,0]+B*[0,1,1]-e0+[.015,0,0]),axis=1); m=S(.205,.125,r)*S(J['neck01'][1]+.035,J['neck01'][1]-.02,B[:,1])*(B[:,0]>-.01)
+    else: m=S(e0[1]+.16,e0[1]+.07,B[:,1])*S(e0[1]-.30,e0[1]-.17,B[:,1])*S(0,.030,B[:,0])*(W[:,[i for i,k in enumerate(K) if k.startswith(('lowerarm','wrist','finger'))]].sum(1)<.01)*(B[:,0]<e0[0]+.16)*(W[:,[i for i,k in enumerate(K) if k.startswith('upperarm')]].sum(1)<.05)
+    def rot(q): x,y,z,w=np.array(q)/np.linalg.norm(q); return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+    def turned(Rk,tk):
+        "the skin turned without shrinking at the joint (dual quaternions)"
+        from scipy.spatial.transform import Rotation as Ro
+        q=Ro.from_matrix(Rk).as_quat()[:,[3,0,1,2]]; mul=lambda a,b: np.stack([a[...,0]*b[...,0]-(a[...,1:]*b[...,1:]).sum(-1),*np.moveaxis(a[...,:1]*b[...,1:]+b[...,:1]*a[...,1:]+np.cross(a[...,1:],b[...,1:]),-1,0)],-1); d=.5*mul(np.c_[np.zeros(len(tk)),tk],q); top=q[W.argmax(1)]; sg=np.sign(top@q.T); sg[sg==0]=1; w=W*sg; a,b=w@q,w@d; l=np.linalg.norm(a,axis=1,keepdims=True); a/=l; b/=l; v=np.c_[np.zeros(len(B)),B]; cj=a*[1,-1,-1,-1]; return mul(mul(a,v),cj)[:,1:]+2*mul(b,cj)[:,1:]
+    for j,n_ in enumerate(PO):
+        R={}; P={}
+        for k in K:
+            p=PAR[k]; R[k]=rot(G[n_][k]) if k in G[n_] else R[p] if p else np.eye(3); P[k]=J[k] if not p else P[p]+R[p]@(J[k]-J[p])
+        A=np.einsum('nb,bij->nij',W,np.stack([R[k] for k in K])); X=np.einsum('nij,nj->ni',A,B)+W@np.stack([P[k]-R[k]@J[k] for k in K]); n=dict(up=70,front=45,fold=70,fours=45,lunge=40).get(n_,28); Bs=smooth(B,n); loc=np.einsum('nji,nj->ni',frame(Bs),B-Bs); Xs=smooth(turned(np.stack([R[k] for k in K]),np.stack([P[k]-R[k]@J[k] for k in K])),n); Y=Xs+np.einsum('nij,nj->ni',frame(Xs),loc); k_=m>0; Ak=A[k_]; At=np.swapaxes(Ak,1,2); D[k_,j]=np.linalg.solve(At@Ak+np.eye(3)*.012,At@((Y-X)[k_]*m[k_,None])[...,None])[...,0]; u=P[lo_]-P[up_]; dirs.append(u/np.linalg.norm(u))
+    # the right side is the left side in a mirror
+    from scipy.spatial import cKDTree
+    d,i=cKDTree(B*[-1,1,1]).query(B); k=(B[:,0]<-1e-6)&(d<4e-3); D[k]=D[i[k]]*[-1,1,1]; D[np.abs(B[:,0])<=1e-6]*=0; l=np.linalg.norm(D,axis=2,keepdims=True); D*=np.minimum(1,.075/np.maximum(l,1e-9)); print(part,', most in mm:',(l.max((0,2))*1000).round(1)); return D,[[round(float(x),4) for x in v] for v in dirs]

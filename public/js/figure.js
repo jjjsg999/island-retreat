@@ -97,9 +97,9 @@ export function figure(b) {
       if (on > 0) { const v1 = to.clone().sub(A), v2 = spot.clone().sub(A), len = lerp(v1.length(), v2.length(), on); v1.normalize(); v2.normalize();
         // a hand that has far to go swings out to the side and round, the way an arm does
         const far = S(60, 125, acos(clamp(v1.dot(v2), -1, 1)) / D), way = arc(arc(v1, v2, .5), M(.86, -.12, .50).normalize(), far); to = A.clone().addScaledVector(arc(arc(v1, way, on), arc(way, v2, on), on), len); p.lerp(el2, on).normalize(); }
-      r = two(A, to, l1, l2, p); u = turn(r.d1, r.n, q.a, q.an0); const swing = Q().setFromUnitVectors(q.a.clone().normalize().applyQuaternion(qk), r.d1).multiply(qk); var half = swing.slerp(u, .5); sh = qk.clone().slerp(half, .3);
+      r = two(A, to, l1, l2, p); u = turn(r.d1, r.n, q.a, q.an0); const swing = Q().setFromUnitVectors(q.a.clone().normalize().applyQuaternion(qk), r.d1).multiply(qk); var half = swing.slerp(u, .5); sh = qk.clone().slerp(half, .3 + .25 * high);
     }
-    put('upperarm01.' + s, half); put('upperarm02.' + s, u); const fo = turn(r.d2, r.n, q.f, q.an0);
+    put('upperarm01.' + s, half); put('upperarm02.' + s, u); const way = r.d1.clone().applyQuaternion(qc.clone().invert()); way.x *= g; b.arm(s, way); const fo = turn(r.d2, r.n, q.f, q.an0);
     // the hand carries on from the forearm, or lies flat against the other hand
     let ha = Q().setFromAxisAngle(r.d2, o[s + 'palm'] * g * D).multiply(fo); if (o.meet > 0) { const e = o.point * D, fd = M(-.02, sin(e), cos(e)), pn = M(-1, 0, 0); ha.slerp(turn(fd, pn, ...q.lie[0]), S(.35, 1, o.meet)); }
     if (on > 0) ha.slerp(hq, S(.3, 1, on)); info.palm[s].copy(r.e).add(q.fd.clone().multiplyScalar(.052 * H).addScaledVector(q.palm, .013 * H).applyQuaternion(ha));
@@ -119,7 +119,7 @@ export function figure(b) {
     if (pass) { // the sole rests on the inside of the standing leg, toes down, knee out to the side
       const z = s === 'L' ? 'R' : 'L', an = P0['foot.' + z], kn = P0['lowerleg01.' + z], hp = P0['upperleg01.' + z], h = o.at, on = h < 1 ? an.clone().lerp(kn, h) : kn.clone().lerp(hp, h - 1), out = V(g, 0, .12).applyQuaternion(face).normalize(), e = ease(k), side_ = .052 + .028 * S(.3, 1.4, h) + q.sole * .62; const spot = on.clone().addScaledVector(out, side_ * H / 1.6).add(V(0, .035, 0)); to.lerp(spot, e); to.addScaledVector(V(0, 0, 1).applyQuaternion(face), sin(k * Math.PI) * .10); pole.lerp(V(g * 1, .1, .42).applyQuaternion(face), S(0, .8, k)).normalize(); const sole = turn(V(.10 * g, -1, .28).applyQuaternion(face), out, q.toe, Y), now = turn(fd, u, q.toe, Y).slerp(sole, S(.1, .95, k)); var fq = now;
     }
-    const r = two(A, to, q.Lt, q.Ls, pole), up = turn(r.d1, r.n, q.th, q.kn0), lo = turn(r.d2, r.n, q.sh, q.kn0), swing = Q().setFromUnitVectors(q.th.clone().normalize().applyQuaternion(qp), r.d1).multiply(qp); put('upperleg01.' + s, swing.slerp(up, .45)); put('upperleg02.' + s, up); fq ||= turn(fd, u, q.toe, Y);
+    const r = two(A, to, q.Lt, q.Ls, pole), up = turn(r.d1, r.n, q.th, q.kn0), lo = turn(r.d2, r.n, q.sh, q.kn0), swing = Q().setFromUnitVectors(q.th.clone().normalize().applyQuaternion(qp), r.d1).multiply(qp); put('upperleg01.' + s, swing.slerp(up, .45)); put('upperleg02.' + s, up); const way = r.d1.clone().applyQuaternion(qp.clone().invert()); way.x *= g; b.leg(s, way); fq ||= turn(fd, u, q.toe, Y);
     const tw = twistOf(lo.clone().invert().multiply(fq), q.sh.clone().normalize()); put('lowerleg01.' + s, lo); put('lowerleg02.' + s, lo.clone().multiply(Q().slerp(tw, .4))); put('foot.' + s, fq); const toe = t.lift * (1 - k); put('toes.' + s, toe > 0 ? about(V().crossVectors(Y, t.fwd), -toe).multiply(fq) : fq.clone().multiply(about(V().crossVectors(Y, q.toe), -4 * k)));
   }
   const learn = p => { for (tipped = -10; tipped < 11; tipped += 1) { set({ ...STAND, ...p }); if (P0['wrist.L'].distanceTo(P0['upperarm01.L']) > (side.L.La + side.L.Lf) * .982) break; } };

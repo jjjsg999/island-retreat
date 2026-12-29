@@ -22,7 +22,7 @@ The trainer works as a mirror: "your right" is the right-hand side of the screen
 
 Everything in `public/people`, `public/room` and `public/sound` comes from the scripts in `tools/`. They were run in Claude's workspace, so some paths in them point there.
 
-- `tools/people`: the trainers, put together from people in the Microsoft Rocketbox library. `tex.py` unpacks the pictures, then `cast.py` picks the pieces, clothes, colours and smiles. See `tools/people/README.md`. `stamp.mjs` must run after any change in `public/people`, or browsers mix old files with new ones.
+- `tools/emi`: the three trainers, Hana, Emi and Ren, built in code from a public domain body. See `tools/emi/README.md`. `tools/people` holds the earlier way, from a library of ready-made people, and `stamp.mjs`, which must run after any change in `public/people`, or browsers mix old files with new ones.
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures.
 - `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), and the music, stream and bell (`music.py`).
 
@@ -32,8 +32,7 @@ After changing the words in `sessions.js` or `courses.js`, the changed sentences
 
 ## Credits and licences
 
-- Trainers: built from the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `public/people/LICENSE.txt`). Woman: Sports_Female_02, with legs and feet from Sports_Female_01, dyed as leggings. Man: Male_Adult_10, with a shirt and arms from Male_Adult_09 and feet from Sports_Male_01. Colours, faces and clothes changed
-- Emi, the third trainer: made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`
+- Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
 

@@ -1,7 +1,7 @@
 # Working on Island Retreat
 
 - Never push to `main` or publish to the main address without the owner's clear yes. Pushing another branch gives a test link.
-- Hana and Ren are built from Microsoft Rocketbox people (MIT, notice in `public/people/LICENSE.txt`). Emi is our own, built by `tools/emi` from the public domain MakeHuman body. The inn, the names, the music and the words are original. No game or film characters, no Nintendo names, characters, art or music, and no real hotel's name, logo or photographs.
+- Hana, Emi and Ren are our own, built by `tools/emi` from the public domain MakeHuman body. (On the branch `yoga`, Hana and Ren are still Microsoft Rocketbox people, MIT, notice in `public/people/LICENSE.txt` there.) Photographs of athletes teach proportions and clothes only: never a real person's face, name, club or brand. The inn, the names, the music and the words are original. No game or film characters, no Nintendo names, characters, art or music, and no real hotel's name, logo or photographs.
 - No weight, BMI, body score or "fitness age" anywhere.
 - Yoga needs no phone, sensor or board, and gives no score.
 - This repository is public. No real family names, room keys or other secrets in it.
