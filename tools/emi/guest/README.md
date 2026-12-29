@@ -2,7 +2,7 @@
 
 Naomi was made from a figure that the owner supplied on 29 December 2026: one closed surface of 153,000 points with three pictures, standing with her arms out, without a skeleton. The original file is not in this repository.
 
-**Where the figure comes from and what its licence allows is not known here. Until the owner has said, she stays on the branch `naomi`, and does not go to `models`, `main` or the public address.**
+**The owner said on 30 December 2026 that she was made on the free plan of Modddif. Work made there is shared under a Creative Commons licence: see the credits in the main README. The credit in the app, under Sound, must stay.**
 
 **Her shape is the owner's choice. Do not change it without asking.** What is hers: face, hair, neck, shoulders, arms, trunk and her top. What is ours, laid over her own legs: the tights, socks and shoes of the shared kit. Our hands are used too, because her own fingers are grown together. The strap behind her neck was not joined to the band of the top, so a panel was drawn between them.
 

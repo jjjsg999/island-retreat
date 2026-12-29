@@ -69,6 +69,8 @@ function show(id) {
 // Where the exercises come from stays folded away until someone asks for it.
 function sources(on) { $('sources').hidden = !on; $('srcmore').textContent = on ? 'Hide sources' : 'Show sources'; $('srcmore').setAttribute('aria-expanded', on); if (on) $('srcmore').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 $('srcmore').onclick = () => sources($('sources').hidden);
+// Who made what is folded away in the same manner, under the sound levels.
+$('creditsbtn').onclick = () => { const on = $('credits').hidden; $('credits').hidden = !on; $('creditsbtn').textContent = on ? 'Hide credits' : 'Show credits'; $('creditsbtn').setAttribute('aria-expanded', on); if (on) $('credits').scrollIntoView({ block: 'nearest' }); };
 // After a course: better, same or worse. Worse twice in a row means it is time to see someone.
 function felt(how) { const id = picked, worse = how === 'worse' ? +get('worse.' + id, 0) + 1 : 0; put('worse.' + id, worse); home(); list(false, false); lead(how === 'better' ? 'Good to hear. Come back in a day or two.' : how === 'same' ? 'That is normal at first. Give it a few weeks.' : LEAD); if (worse) care(id, worse > 1 ? 'Time to see someone' : 'Take it easy today', worse > 1 ? 'It has felt worse twice in a row. Please see a doctor or a physiotherapist before you do this course again.' : 'Some soreness can happen at first. Rest today, and do less next time.'); }
 /* ---- a session ---- */

@@ -44,8 +44,8 @@ After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the chang
 
 ## Credits and licences
 
-- Sayo (branch `sleep` only) was made from a figure supplied by the owner, made with the tool Modddif. Its licence is still to be confirmed. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
-- Naomi (branches `naomi` and `sleep` only) was made from a figure supplied by the owner. Its source and licence are still to be confirmed.
+- Sayo was made from a figure supplied by the owner, made with [Modddif](https://modddif.com/) on its free plan. Work made there is shared under a Creative Commons licence that also allows commercial use ([Modddif's words](https://docs.modddif.com/account/subscription/), read on 30 December 2026; the page does not say which of the Creative Commons licences it is). We changed the figure. The credit is in the app, under Sound. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
+- Naomi was made from a figure supplied by the owner, also made on Modddif's free plan. The same licence and the same credit hold for her. We changed the figure. See `tools/emi/guest/README.md`
 - Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
@@ -53,7 +53,7 @@ After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the chang
 ## The courses
 
 - Every exercise names its source in `courses.js`, and the course page shows it behind a "Show sources" button. An exercise without a source does not go in.
-- The mix, order and timings are our own. A physiotherapist should check them before the main address carries them.
+- The mix, order and timings are our own. No physiotherapist has checked them yet.
 - Golf fitness uses TPI and SuperSpeed exercises only, and stays off the public address until both have agreed in writing.
 
 ## Planned

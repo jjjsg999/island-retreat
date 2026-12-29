@@ -2,7 +2,7 @@
 
 Sayo was made from a figure that the owner supplied on 29 December 2026: one closed surface of 100,000 triangles with two pictures, sitting on her heels, without a skeleton. The original file is not in this repository.
 
-**The file carries the name of the tool Modddif. The owner has said that she was not made from a photograph of a real person. Which plan and which licence she was made under is not known here yet. Until the owner has said, she stays on the branch `sleep`, and does not go to `main` or the public address.**
+**The file carries the name of the tool Modddif. The owner has said that she was not made from a photograph of a real person. She was made on the free plan (the owner, 30 December 2026). Work made there is shared under a Creative Commons licence: see the credits in the main README. The credit in the app, under Sound, must stay.**
 
 **Her shape and her clothes are the owner's choice. Do not change either without asking.** What is hers: everything that can be seen, except the forearms and hands. What is ours: the joints, and the forearms and hands in her sleeves, in the colour of her own skin. Nothing is under her shirt, and her legs do not move: this figure only does what can be done sitting. For moves on her feet there is a second figure, in shorts: see `../standing`. Lying down or going on all fours would need more, and that is for the owner to decide first.
 
