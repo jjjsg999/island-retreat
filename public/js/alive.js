@@ -15,7 +15,7 @@ const follow = (w, v = 0) => { let d = 0; return { get v() { return v; }, to(goa
 // warm: how much she smiles in a warm spell. spell: how many seconds one lasts. calm: how many seconds she rests in between
 export function alive({ warm: much = [.75, 1.1], spell = [9, 16], calm = [7, 12] } = {}) {
   let clock = 0, warm = 0, turn = 0, line = null, plan = null, answer = null, since = 9, was = 0;
-  const f = { smileL: follow(4.6), smileR: follow(3.9), press: follow(8), cheek: follow(4.6), tender: follow(4), browL: follow(15), browR: follow(15) }, head = { nod: follow(9), look: follow(3.4), tilt: follow(3), slide: follow(2.6) }, chest = [follow(2.2), follow(1.7), follow(1.6)], eye = [follow(70), follow(70)], hold = [0, 0, 0, 0]; let uneven = 0, small = null, smallAt = 4, gulp = null, gulpAt = any(9, 16), still = 1, moveAt = 2.5, glance = [0, 0], backAt = 0, glanceAt = 3, tiny = [0, 0], tinyAt = 0, shut = null, blinkAt = 1.6, inhale = follow(7), slow = 1;
+  const f = { smileL: follow(4.6), smileR: follow(3.9), press: follow(8), cheek: follow(4.6), tender: follow(4), browL: follow(15), browR: follow(15) }, head = { nod: follow(9), look: follow(3.4), tilt: follow(3), slide: follow(2.6) }, chest = [follow(2.2), follow(1.7), follow(1.6)], eye = [follow(70), follow(70)], hold = [0, 0, 0, 0]; let uneven = 0, small = null, smallAt = 4, calmTill = 0, gulp = null, gulpAt = any(9, 16), still = 1, moveAt = 2.5, glance = [0, 0], backAt = 0, glanceAt = 3, tiny = [0, 0], tinyAt = 0, shut = null, blinkAt = 1.6, inhale = follow(7), slow = 1;
   let shutAt = -9; const close = (often = 1) => { if (Math.random() < often && !shut && (often === 1 || clock - shutAt > 1.8)) shutAt = clock, blinkAt = max(blinkAt, clock + any(2.2, 5)), shut = { at: clock, len: slow * any(.92, 1.1), again: Math.random() < .08 }; };
   const aside = (len, x = any(6, 12) * (Math.random() < .5 ? -1 : 1), y = any(-5, 4)) => { glance = [x, y]; backAt = clock + len; if (Math.abs(x) > 7) close(.35); };
   // a new sentence: which of its beats lift the brows, which make her nod, and where the head goes for each part
@@ -26,11 +26,11 @@ export function alive({ warm: much = [.75, 1.1], spell = [9, 16], calm = [7, 12]
   };
   // where the head rests for a while: down, aside, leaning, and how far the neck slides forward (or, less than 0, back). It tends to go to the other side from where it was
   const pose = k => { hold[0] = any(-2.2, 2.4) * k; hold[1] = clamp(-hold[1] * .45 + any(-6.5, 6.5), -9.5, 9.5) * k; hold[2] = clamp(-hold[2] * .4 + any(-5, 5), -7.5, 7.5) * k; hold[3] = any(-.14, .26) * k; uneven = any(-.26, .26); };
-  // small things that a face does by itself: the lips press together, a brow goes up, half a smile
-  const little = () => { const r = Math.random(); small = { at: clock, kind: r < .4 ? 'press' : r < .7 ? 'brow' : 'half', len: any(.9, 1.7), side: Math.random() < .5 ? -1 : 1, size: any(.55, 1) }; };
+  // small things that a face does by itself: the lips press together, a brow goes up, half a smile (not in the first seconds, when she is calm)
+  const little = () => { const r = Math.random(); small = { at: clock, kind: r < .4 ? 'press' : r < .7 || clock < calmTill ? 'brow' : 'half', len: any(.9, 1.7), side: Math.random() < .5 ? -1 : 1, size: any(.55, 1) }; };
   return {
     // the start of a session, or of a page: her calm face comes first
-    start() { warm = 0; turn = clock + any(9, 14); answer = null; line = plan = null; },
+    start() { warm = 0; turn = calmTill = clock + any(9, 14); answer = null; line = plan = null; },
     react(kind) { const a = ANSWER[kind]; if (a) { answer = { at: clock, len: a[0], smile: a[1], tender: a[2], nods: a[3], lean: a[4] * (Math.random() < .5 ? -1 : 1) }; glanceAt = max(glanceAt, clock + a[0]); backAt = 0; } },
     // said: the sentence that is spoken now, {k: its name, t: seconds since it began, code: its beats}. free: how much the head may move, 0 to 1. closed: how far the eyes are closed for longer. soon: she is about to speak. led: the breath is led by an exercise. night: 0 to 1
     tick(dt, { said = null, mouth = null, free = 1, closed = 0, soon = false, led = false, night = 0 } = {}) {

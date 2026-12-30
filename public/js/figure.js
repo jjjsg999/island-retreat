@@ -142,13 +142,13 @@ export function figure(b) {
   return { set, info, learn, free: b.roll ? 1 : .5, own: b.roll ? 2.5 : 0, lively: b.faces ? (seat ? -3.6 : -.8) : 0 };
 }
 // The guide who lies on her front stays as she is. She only breathes, blinks, speaks, moves her head by a few degrees together with the hand it rests on, and sways her feet.
-// She was supplied with a wide smile. life.face.smile says how much of it there is now: at 0 her face rests, with less than two thirds she smiles with her lips closed, and only above that do her teeth show. Cheeks, lower lids and the folds of the smile go with it.
+// She was supplied with a wide smile. life.face.smile says how much of it there is now: at 0 her face rests with the lips lightly parted, and from there her own smile opens. Her lips are never held closed, which looked tense: they only meet for a moment, for m, b and p. Cheeks, lower lids and the folds of the smile go with it.
 export function lying(b) {
   const J = b.rest, info = { H: b.seat.tall, lies: true, o: { ...STAND, low: 0 }, P: {} }, few = (v, m) => m * Math.tanh(v / m), at = J.head.clone().sub(J.pelvis);
   const set = (o, life = {}) => {
     const br = life.breath || 0, f = life.feet || [0, 0], m = life.mouth || CLOSED, q = b.bones.head.quaternion.copy(euler(few(o.hp * .4 + (life.nod || 0) * .7 - br * .7, 4), few(o.hyaw * .3 + (life.look || 0) * .6, 4.6), few(o.hside * .3 + (life.tilt || 0) * .5, 3.8))); b.bones.shin.quaternion.copy(euler(f[0], 0, f[1]));
-    const F = life.face || {}, x = F.smile ?? 1, s = clamp(x * .64 * S(.25, .85, x), 0, 1), shuts = 1 - S(.60, .96, s), lid = watch(b, q, J.head, J.head, o, life, 22), shut = clamp(max(lid + (life.blink || 0) * (1 - lid), o.shut), -.14, 1); b.eyes.uniforms.eShut.value = shut; const calm = (1 - s) * .86; b.eyes.uniforms.eEase.value = min(1, (1 - s) * 1.1); b.morph('breath', br); b.morph('blink', shut);
-    b.morph('calm', calm); b.morph('close', shuts); b.morph('open', m[0] * (.64 + .52 * shuts)); b.morph('wide', m[1] * .3); b.morph('round', m[2] * .9); b.morph('shut', (m[3] || 0) * (1 - shuts)); for (const k of ['browL', 'browR', 'tender']) b.morph(k, F[k] || 0);
+    const F = life.face || {}, x = F.smile ?? 1, s = clamp(x * .64 * S(.25, .85, x), 0, 1), rest = 1 - s, close = .76 * Math.pow(rest, .8), lid = watch(b, q, J.head, J.head, o, life, 22), shut = clamp(max(lid + (life.blink || 0) * (1 - lid), o.shut), -.14, 1); b.eyes.uniforms.eShut.value = shut; const calm = .52 * rest; b.eyes.uniforms.eEase.value = .78 * rest; b.morph('breath', br); b.morph('blink', shut);
+    b.morph('calm', calm); b.morph('close', close + (.97 - close) * (m[3] || 0)); b.morph('open', m[0] * (.64 + .52 * close)); b.morph('wide', m[1] * .3); b.morph('round', m[2] * .9); for (const k of ['browL', 'browR', 'tender']) b.morph(k, F[k] || 0);
   };
   // lively: see figure(). manner: she rests most of the time, and her smiles are short (alive.js). A small smile while she speaks hardly shows; one that is meant does
   return { set, info, manner: { warm: [.72, 1.0], spell: [4, 7.5], calm: [11, 20] }, learn() {}, free: 1, own: 0, lively: b.faces ? -.4 : 0 };
