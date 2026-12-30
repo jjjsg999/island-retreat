@@ -1,6 +1,6 @@
 # Island Retreat
 
-Gentle stretches for desk aches, and easy yoga, led by a trainer in a Japanese inn. It plays full screen on a TV or a phone, from the same address, with nothing to connect. Golf fitness comes later.
+Gentle stretches for desk aches, easy yoga and better nights, in a Japanese inn. The first page asks one thing: Move or Rest. Naomi leads Move, Sayo and Grace lead Rest. It plays full screen on a TV or a phone, from the same address, with nothing to connect. Golf fitness comes later.
 Sister to Island Resort.
 
 | File | What it holds |
@@ -23,9 +23,16 @@ Sister to Island Resort.
 
 The trainer works as a mirror: "your right" is the right-hand side of the screen. On the mat, seen from the side, right and left are the trainer's own.
 
+## The menu
+
+- **Move**: the courses for neck, tension headaches, lower back and shoulders, and a gentle stretch with four easy yoga poses. Naomi leads all of it.
+- **Rest**: the sleep pages, below.
+- Arrow keys and Enter work everywhere. Escape, or the Back key of a remote, goes one step back.
+- Hana, Ren and Emi are parked. Nothing shows them, and their files stay in `public/people`. A line put back in `TRAINERS` in `app.js` brings one back, and with two or more names the menu shows the choice of trainer again.
+
 ## The sleep pages
 
-Sayo guides them. She has two figures, one that sits and one that stands, each with moves of its own, and a switch on her page changes between them. A third guide, Grace, lies on her front and leads what is done lying down: tensing and letting go, stretches in bed, a guided rest, and a silent meditation with one word. Their mouths move with the words. They are for a person who wakes in the night and cannot get back to sleep.
+They open under Rest. Sayo guides them. She has two figures, one that sits and one that stands, each with moves of its own, and a switch on her page changes between them. A third guide, Grace, lies on her front and leads what is done lying down: tensing and letting go, stretches in bed, a guided rest, and a silent meditation with one word. Their mouths move with the words. They are for a person who wakes in the night and cannot get back to sleep.
 
 - **I'm awake now**: a black page with a few ember-coloured words, which go away by themselves. It shows no time and counts nothing. The recordings in `public/sound/night` go on playing when a phone is locked. After two tries, or for somebody who is wide awake, it offers to leave the bed: a very dim room, slow and open-ended, until "I feel sleepy" is pressed.
 - Sitting: **Wind down** and **By day**. Standing: **Evening break**, the three-minute breaks of an evening study, and **Slow moves**, easy flowing moves in the manner of tai chi. Both sets mix movement, breathing and advice.
@@ -37,19 +44,19 @@ Sayo guides them. She has two figures, one that sits and one that stands, each w
 
 Everything in `public/people`, `public/room` and `public/sound` comes from the scripts in `tools/`. They were run in Claude's workspace, so some paths in them point there.
 
-- `tools/emi`: the three trainers, Hana, Emi and Ren, built in code from a public domain body. See `tools/emi/README.md`. `tools/people` holds the earlier way, from a library of ready-made people, and `stamp.mjs`, which must run after any change in `public/people`, or browsers mix old files with new ones.
+- `tools/emi`: Naomi, Sayo and Grace, from figures that the owner supplied, each in a folder of its own (`guest`, `seated`, `standing`, `lying`), and the three parked trainers, Hana, Emi and Ren, built in code from a public domain body. See `tools/emi/README.md`. `tools/people` holds the earlier way, from a library of ready-made people, and `stamp.mjs`, which must run after any change in `public/people`, or browsers mix old files with new ones.
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures. The two other places are whole pictures, one by day and one after dark, for wide and for tall screens: the cherry terrace (`terrace.py`) and the resting room (`rest.py`), an old tree behind a heavy cedar frame. `python render_place.py terrace wide day 1200 40 wide-day.png` draws one (the same with `mask` at the end says where the wind may stir), and `pack_places.py` turns them into web pictures. What Grace leads is seen from beside her futon, close to her and level with her eyes: `near.py` holds that camera, `near` at the end of `render_place.py` or `render_room.py` draws a place from there, a little out of focus, and `pack_near.py` makes the web pictures (`near-…`). `NEAR` in `public/js/room.js` has the same numbers. The owner's photographs showed the mood, the shape of the tree and the frame; no photograph, name or furniture of a real hotel is used.
 - `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), which words carry weight and in what mood a sentence is said, for the whole face (`beats.py`), which sound is spoken when, for the mouths (`lips.py`), who speaks how (`voices.py`), and the music, stream and bell (`music.py`).
 
 After changing the words in `sessions.js`, `courses.js`, `sleep.js` or `lying.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, `pack.py`, then `lips.py` for the voices whose mouths move (sayo, grace), and `beats.py` for the ones whose whole face goes with the voice (sayo, grace). For the night recordings also `scripts.mjs`, then `night.py`. Each sound file is named after its sentence.
 
-`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, `node tests/sleep.cjs` does the same for the sleep pages, `node tests/lying.cjs` for what Grace leads, `node tests/rooms.cjs` for choosing a room, and `node tests/lively.cjs` for the faces of Sayo and Grace while the voice plays. `node tests/alive.mjs` checks without a picture that she blinks as often as people do and never jumps. `node tests/clip.cjs` makes a short film of somebody speaking, and `node tests/places.cjs folder rest sayo .82 sit` shows one of the rooms with somebody in it. `node tests/strip.cjs out.jpg tree woman 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
+`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, `node tests/sleep.cjs` does the same for the sleep pages, `node tests/lying.cjs` for what Grace leads, `node tests/rooms.cjs` for choosing a room, and `node tests/lively.cjs` for the faces of Sayo and Grace while the voice plays. `node tests/alive.mjs` checks without a picture that she blinks as often as people do and never jumps. `node tests/clip.cjs` makes a short film of somebody speaking, and `node tests/places.cjs folder rest sayo .82 sit` shows one of the rooms with somebody in it. `node tests/strip.cjs out.jpg tree naomi 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
 
 ## Credits and licences
 
 - Sayo and Grace were made from figures supplied by the owner, made with [Modddif](https://modddif.com/) on its free plan. Work made there is shared under a Creative Commons licence that also allows commercial use ([Modddif's words](https://docs.modddif.com/account/subscription/), read on 30 December 2026; the page does not say which of the Creative Commons licences it is). We changed the figure. The credit is in the app, under Sound. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
 - Naomi was made from a figure supplied by the owner, also made on Modddif's free plan. The same licence and the same credit hold for her. We changed the figure. See `tools/emi/guest/README.md`
-- Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
+- Parked trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)
 - Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License)
 

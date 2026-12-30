@@ -17,12 +17,14 @@
 <div id="veil" aria-hidden="true"></div>
 
 <main id="home" class="panel" hidden>
-  <header><h1>Island Retreat</h1><p id="lead">What would you like today?</p></header>
-  <div id="goals" class="cards" role="group" aria-labelledby="lead"></div>
-  <p id="soon">Upper back, hips and golf fitness are coming next.</p>
+  <header><h1 id="name">Island Retreat</h1><p id="lead">What would you like today?</p></header>
+  <div id="first" class="cards" role="group" aria-labelledby="lead"></div>
+  <div id="goals" class="cards" role="group" aria-label="Move" hidden></div>
+  <p id="soon" hidden>Upper back, hips and golf fitness are coming next.</p>
   <div id="poses" class="cards" role="group" aria-label="Poses" hidden></div>
-  <div id="row"><button id="back" class="quiet" hidden>Back</button><button id="all" class="go" hidden><span>All four poses</span><small id="allmin"></small></button></div>
+  <div id="row"><button id="all" class="go" hidden><span>All four poses</span><small id="allmin"></small></button></div>
   <div id="choices">
+    <button id="back" class="quiet" hidden>Back</button>
     <fieldset id="who"><legend>Trainer</legend></fieldset>
     <button id="roombtn" class="quiet" aria-haspopup="dialog">Room</button>
     <button id="soundbtn" class="quiet" aria-haspopup="dialog">Sound</button>
@@ -31,7 +33,7 @@
 </main>
 
 <main id="sleep" class="panel" hidden>
-  <header><h1>Sleep</h1><p id="sleeplead"></p></header>
+  <header><h1>Rest</h1><p id="sleeplead"></p></header>
   <div id="sleepcards" class="cards" role="group" aria-labelledby="sleeplead"></div>
   <div id="lessons" class="cards small" role="group" aria-label="Small lessons" hidden></div>
   <div class="foot"><button id="sleepback" class="quiet">Back</button><button id="roombtn2" class="quiet" aria-haspopup="dialog">Room</button><button id="soundbtn2" class="quiet" aria-haspopup="dialog">Sound</button></div>
@@ -60,8 +62,7 @@
 <dialog id="care"><h2 id="carehead"></h2><p id="careintro"></p><p id="caretext"></p><ul id="carelist"></ul><p id="caremore"></p><p class="fine">If an ache has not eased after six weeks, see a doctor or a physiotherapist.</p><button class="go" data-do="close">OK</button></dialog>
 <dialog id="place"><h2>Room</h2><div id="rooms" role="group" aria-label="Room"></div><div id="lights" role="group" aria-label="Light"></div><button class="go" data-do="close">Done</button></dialog>
 <dialog id="sound"><h2>Sound</h2><label>Voice<input type="range" id="v-voice" min="0" max="1" step=".05"></label><label>Music<input type="range" id="v-music" min="0" max="1" step=".05"></label><label>Garden<input type="range" id="v-garden" min="0" max="1" step=".05"></label><button class="go" data-do="close">Done</button><button id="creditsbtn" aria-expanded="false" aria-controls="credits">Show credits</button><div id="credits" hidden>
-<p class="fine">Sayo, Grace and Naomi: made with <a href="https://modddif.com/" target="_blank" rel="noopener">Modddif</a>, on its free plan, which shares work under a <a href="https://docs.modddif.com/account/subscription/" target="_blank" rel="noopener">Creative Commons licence</a>. Changed for this app: joints, mouths, hands, legs and part of the clothes are new.</p>
-<p class="fine">Hana, Ren and Emi: made for this app, from the public domain body of <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a>.</p>
+<p class="fine">Sayo, Grace and Naomi: made with <a href="https://modddif.com/" target="_blank" rel="noopener">Modddif</a>, on its free plan, which shares work under a <a href="https://docs.modddif.com/account/subscription/" target="_blank" rel="noopener">Creative Commons licence</a>. Changed for this app: joints, mouths, hands, legs and part of the clothes are new. The new parts of the body come from the public domain figure of <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a>.</p>
 <p class="fine">Voices: Kokoro (Apache 2.0). Instruments: VSCO 2 Community Edition (public domain). Drawing: Three.js (MIT). Type: Shippori Mincho and Zen Kaku Gothic New (SIL Open Font License).</p></div></dialog>
 <dialog id="before"><h2>Before you start</h2><p>Clear some space, and go barefoot if you can. Move slowly, and stop if anything hurts. If you are pregnant, injured or have a health condition, check with your doctor first.</p><button class="go" data-do="begin">I'm ready</button><button data-do="close">Not now</button></dialog>
 <p id="loading"><span>Island Retreat</span><small>Press any button</small></p>
