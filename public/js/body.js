@@ -3,7 +3,7 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = 'd9f82389';
+const STAMP = 'ee93a1ba';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
 // The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.
@@ -15,28 +15,31 @@ const swap = (s, a, b) => { if (a.test ? !a.test(s) : !s.includes(a)) console.wa
     f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nskinny = smoothstep( .2, .8, texelRoughness.r );');
     f = swap(f, '#include <lights_physical_pars_fragment>', swap(C.lights_physical_pars_fragment, 'reflectedLight.directDiffuse += irradiance *', 'vec3 far = vec3( .42, .20, .13 ) * skinny; reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + far ) / ( 1. + far ) ) * directLight.color *'));
     f = swap(f, '#include <lights_fragment_begin>', swap(C.lights_fragment_begin, /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap.*\)) : 1\.0;/, 'directLight.color *= ( directLight.visible && receiveShadow ) ? bleed( $1 ) : vec3( 1. );'));
-    s.fragmentShader = f; if (eyes) look(s, eyes); }; m.customProgramCacheKey = () => eyes ? 'skin eyes' : 'skin'; return m; };
+    s.fragmentShader = f; if (eyes) look(s, eyes); }; m.customProgramCacheKey = () => eyes ? eyes.calm ? 'skin eyes calm' : 'skin eyes' : 'skin'; return m; };
 // Eyes that can turn. On the face they are only painted, so here the painted eye is taken away between the lids, and an eyeball is drawn there: the white, the iris, the shade of the upper lid and the light that shines in it.
 // The lids stay with the skin, the eyeball stays where it is: when the skin comes down over it, she blinks. All places are in tenths of a millimetre, on her face held level. tools/emi/alive.py makes the three pictures from her own eyes.
 const look = (s, e) => {
   Object.assign(s.uniforms, e.uniforms); let v = s.vertexShader, f = s.fragmentShader;
   v = swap(v, '#include <common>', '#include <common>\nvarying vec3 vLid; varying vec3 vBall;'); s.vertexShader = swap(v, '#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nvLid = position; vBall = transformed;');
   f = swap(f, '#include <common>', `#include <common>
-varying vec3 vLid; varying vec3 vBall; uniform sampler2D eLid, eWhite, eIris; uniform vec4 eAt; uniform vec2 eGaze; uniform float eShine, eShut; float eyeK = 0.; vec3 eyeGlow = vec3( 0. );
+varying vec3 vLid; varying vec3 vBall; uniform sampler2D eLid, eWhite, eIris; uniform vec4 eStrip; uniform vec3 eR, eL; uniform float eMid; uniform vec4 eAt; uniform vec2 eGaze; uniform float eShine, eShut; float eyeK = 0.; vec3 eyeGlow = vec3( 0. );
 vec2 level( const in vec3 p ) { vec2 d = ( p.xy - eAt.xy ) * 1e4; return vec2( d.x * eAt.z - d.y * eAt.w, d.x * eAt.w + d.y * eAt.z ); }
-vec2 strip( const in vec2 q ) { return vec2( ( q.x + 480. ) / 1024., ( q.y + 80. ) / 160. ); }`);
+vec2 strip( const in vec2 q ) { return ( q - eStrip.xy ) / eStrip.zw; }${e.calm ? '\nuniform sampler2D eCalm; uniform vec4 eBox; uniform float eEase; float easeK = 0., easeN = 0.;' : ''}`);
+  // a face that was painted smiling: where it rests, the folds of the smile are smoothed, in the colours and in the fine relief (tools/emi/calm.py)
+  const rests = e.calm ? `{ vec2 at = ( level( vLid ) - eBox.xy ) / eBox.zw; bool in_ = at.x > .01 && at.x < .99 && at.y > .01 && at.y < .99 && vLid.z > .365; vec3 c = texture2D( eCalm, vec2( at.x, .5 + at.y * .5 ) ).rgb; float a = texture2D( eCalm, vec2( at.x, at.y * .5 ) ).r; easeK = in_ ? a * eEase : 0.; vec2 m = ( level( vLid ) - vec2( 40., -650. ) ) / vec2( 470., 300. ); easeN = in_ ? max( easeK, .92 * eEase * ( 1. - smoothstep( .75, 1.05, length( m ) ) ) ) : 0.; diffuseColor.rgb = mix( diffuseColor.rgb, pow( c, vec3( 2.2 ) ), easeK ); }` : '';
   f = swap(f, '#include <map_fragment>', `#include <map_fragment>
+${rests}
 { vec2 q = level( vLid ), b = level( vBall ), at = strip( q ); vec4 lid = texture2D( eLid, at ); bool in_ = at.x > 0. && at.x < 1. && at.y > 0. && at.y < 1. && vLid.z > .03; eyeK = in_ ? lid.r : 0.;
-  vec3 c = b.x < 12. ? vec3( -326., 16., 64. ) : vec3( 349.5, 15., 63. ); const float R = 122.; vec2 p = ( b - c.xy ) / R; vec3 d = vec3( p, sqrt( max( .02, 1. - dot( p, p ) ) ) ); vec2 cg = cos( eGaze ), sg = sin( eGaze );
+  vec3 c = b.x < eMid ? eR : eL; const float R = 122.; vec2 p = ( b - c.xy ) / R; vec3 d = vec3( p, sqrt( max( .02, 1. - dot( p, p ) ) ) ); vec2 cg = cos( eGaze ), sg = sin( eGaze );
   d = vec3( d.x * cg.x - d.z * sg.x, d.y, d.x * sg.x + d.z * cg.x ); d = vec3( d.x, d.y * cg.y - d.z * sg.y, d.y * sg.y + d.z * cg.y ); vec2 i = d.xy * R / c.z; float r = length( i ); vec3 iris = texture2D( eIris, i / 2.6 + .5 ).rgb;
   vec3 col = mix( texture2D( eWhite, at ).rgb, iris * pow( lid.g, 2.2 ), smoothstep( 1.08, .94, r ) * step( 0., d.z ) ) * ( 1. - .9 * smoothstep( .55, .95, eShut ) ); diffuseColor.rgb = mix( diffuseColor.rgb, col, eyeK );
   float sh = texture2D( eLid, strip( b - vec2( sg.x, sg.y ) * R * .55 ) ).b; eyeGlow = vec3( 1., .93, .84 ) * sh * sh * eShine * ( 1. - smoothstep( .5, .9, eShut ) ) * eyeK * smoothstep( 1.1, .9, r ); }`);
-  f = swap(f, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( mix( normal, nonPerturbedNormal, eyeK ) );'); f = swap(f, 'skinny = smoothstep( .2, .8, texelRoughness.r );', 'skinny = smoothstep( .2, .8, texelRoughness.r ) * ( 1. - eyeK ); roughnessFactor = mix( roughnessFactor, .30, eyeK );');
+  f = swap(f, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( mix( normal, nonPerturbedNormal, ' + (e.calm ? 'max( eyeK, easeN )' : 'eyeK') + ' ) );'); f = swap(f, 'skinny = smoothstep( .2, .8, texelRoughness.r );', 'skinny = smoothstep( .2, .8, texelRoughness.r ) * ( 1. - eyeK ); roughnessFactor = mix( roughnessFactor, .30, eyeK );');
   s.fragmentShader = swap(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += eyeGlow;');
 };
 // Sayo has two figures, one that sits and one that stands. Both have the same head, so they share its pictures. The one that stands has a picture more, for the cloth.
-// Nagi has one picture for everything.
-const MORE = { 'sayo-stand': { head: 'sayo', eyes: 'sayo', opacity: 'sayo', cloth: 'sayo-stand' }, nagi: { one: true } };
+// Grace has one picture for everything.
+const MORE = { 'sayo-stand': { head: 'sayo', eyes: 'sayo', opacity: 'sayo', cloth: 'sayo-stand' }, grace: { one: true } };
 export const MOUTH = ['open', 'wide', 'round', 'shut'];
 export async function loadBody(name) {
   const more = MORE[name] || {}, L = new T.TextureLoader(), get = async (f, colour) => { const t = await L.loadAsync(`people/${more[f.split('_')[0]] || name}-${f}.webp?${STAMP}`); if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
@@ -47,7 +50,8 @@ export async function loadBody(name) {
   // One picture each for the body with its clothes, the head, and the fine hair.
   const made = (map, normalMap, roughnessMap, k, shine, eyes) => { const m = new T.MeshPhysicalMaterial({ map, normalMap, roughnessMap, roughness: 1, specularIntensity: head.soft ? shine : .45 }); m.normalScale.set(k, k); return head.soft ? soften(m, eyes) : m; };
   // Eyes of her own, for a face that has them: where they are, which way they look (right and up, in radians), and how much light shines in them
-  let eyes = null; if (head.eyes) { const [eLid, eWhite, eIris] = await Promise.all([get('eyes_lids'), get('eyes_white', 1), get('eyes_iris', 1)]), a = head.eyes.roll * Math.PI / 180; for (const t of [eLid, eWhite, eIris]) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; eyes = { roll: head.eyes.roll, at: new T.Vector3(...head.eyes.at, .10), gaze: new T.Vector2(), uniforms: { eLid: { value: eLid }, eWhite: { value: eWhite }, eIris: { value: eIris }, eAt: { value: new T.Vector4(...head.eyes.at, Math.cos(a), Math.sin(a)) }, eShine: { value: .9 }, eShut: { value: 0 } } }; eyes.uniforms.eGaze = { value: eyes.gaze }; }
+  let eyes = null; if (head.eyes) { const [eLid, eWhite, eIris] = await Promise.all([get('eyes_lids'), get('eyes_white', 1), get('eyes_iris', 1)]), a = head.eyes.roll * Math.PI / 180; for (const t of [eLid, eWhite, eIris]) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; eyes = { roll: head.eyes.roll, at: new T.Vector3(...head.eyes.at, .10), gaze: new T.Vector2(), uniforms: { eLid: { value: eLid }, eWhite: { value: eWhite }, eIris: { value: eIris }, eAt: { value: new T.Vector4(...head.eyes.at, Math.cos(a), Math.sin(a)) }, eShine: { value: .9 }, eShut: { value: 0 }, eStrip: { value: new T.Vector4(...head.eyes.strip) }, eR: { value: new T.Vector3(...head.eyes.R) }, eL: { value: new T.Vector3(...head.eyes.L) }, eMid: { value: head.eyes.mid } } }; eyes.uniforms.eGaze = { value: eyes.gaze };
+    if (head.eyes.calm) { eyes.calm = await get('eyes_calm'); eyes.calm.wrapS = eyes.calm.wrapT = T.ClampToEdgeWrapping; Object.assign(eyes.uniforms, { eCalm: { value: eyes.calm }, eBox: { value: new T.Vector4(...head.eyes.calm) }, eEase: { value: 0 } }); } }
   const hm = made(hc, hn, hr, .8, .36), mats = more.one ? { head: hm, body: hm } : { body: made(bc, bn, br, 1, .20), head: hm, ...(cc && { cloth: made(cc, cn, cr, .8, .36) }), opacity: new T.MeshPhysicalMaterial({ map: oc, roughness: head.soft ? .62 : .75, specularIntensity: head.soft ? .14 : .25, alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide }) };
   if (head.parts.face) mats.face = eyes ? made(hc, hn, hr, .8, .36, eyes) : hm;
   // Lips, teeth and tongue, for those who speak: one small picture for all of them.

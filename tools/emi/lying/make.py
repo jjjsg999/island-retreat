@@ -2,7 +2,7 @@
 # move her head and the hand it rests on by a few degrees, and sway her feet. Run dump.py first (it unpacks the file), then this.
 import sys,os,time; os.environ['WHO']='woman'; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,HERE)
 from rig import *; from scipy.spatial import cKDTree; from scipy.sparse.linalg import spsolve; from mouth import make as speak
-t0=time.time(); log=lambda *a: print(f'{time.time()-t0:5.1f}',*a,flush=True); OUT=os.environ['WORK']+'/emi/out/nagi'; SC=1.12; FLOOR=-.307; BONES=['pelvis','head','shin']; IX={n:i for i,n in enumerate(BONES)}
+t0=time.time(); log=lambda *a: print(f'{time.time()-t0:5.1f}',*a,flush=True); OUT=os.environ['WORK']+'/emi/out/grace'; SC=1.12; FLOOR=-.307; BONES=['pelvis','head','shin']; IX={n:i for i,n in enumerate(BONES)}
 d=np.load('m0.npz'); V,N,U,F=d['V'],d['N'],d['U'],d['F']; W0=lambda x,y,z: np.array([x,y-FLOOR,z])*SC; L2=lambda l: [(x*SC,(y-FLOOR)*SC) for x,y in l]   # from the file's own measure to metres above the floor
 _,first,w=np.unique(np.round(V*1e5).astype(int),axis=0,return_index=True,return_inverse=True); w=w.ravel(); p0=V[first]; m=len(p0); t=w[F]; e=np.r_[t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]; e=e[e[:,0]!=e[:,1]]; G=sparse.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(m,m)).tocsr(); G.data[:]=1; deg=np.asarray(G.sum(1)).ravel(); log('points',len(V),'places',m,'triangles',len(F))
 tex=cv2.imread('im0.png')[...,::-1]; Z=len(tex); at=lambda uv,im: im[np.clip((uv[:,1]*len(im)).astype(int),0,len(im)-1),np.clip((uv[:,0]*len(im)).astype(int),0,len(im)-1)]; small=cv2.resize(tex,(1024,1024),interpolation=cv2.INTER_AREA)/255.; col=at(U[first],small); lum=col.mean(1); x,y,z=p0.T

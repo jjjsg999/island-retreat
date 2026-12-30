@@ -7,9 +7,9 @@ export const LEVELS = { voice: read('voice', 1), music: read('music', .7), garde
 // Emi and Naomi speak with Hana's voice, and Sayo has one voice, sitting or standing.
 const VOICE = { emi: 'woman', naomi: 'woman', 'sayo-stand': 'sayo' }, spoken = who => VOICE[who] || who;
 // Whose mouth moves with the words.
-const SPEAKS = ['sayo', 'nagi'];
+const SPEAKS = ['sayo', 'grace'];
 // Whose whole face goes with the voice.
-const LIVELY = ['sayo'];
+const LIVELY = ['sayo', 'grace'];
 const MUSIC = 128, GARDEN = 47, WATER = 64; let dark = 0, tune = 1, water = null, ac = null, bus = {}, clips = {}, now = null, loops = {}, duck = null, ready = null, lips = {}, beat = {}, talk = null;
 const load = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n)));
 export const sound = {

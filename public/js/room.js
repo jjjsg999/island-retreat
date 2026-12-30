@@ -9,27 +9,33 @@ import { P } from './poses.js';
 const VIEWS = { wide: { z: 7, tx: Math.tan(19.5 * Math.PI / 180) * 2.2, ty: Math.tan(19.5 * Math.PI / 180) }, tall: { z: 8.4, tx: Math.tan(10.75 * Math.PI / 180), ty: Math.tan(10.75 * Math.PI / 180) * 21 / 9 } }, EYE = 1.15, MAT = 2.9;
 // Where the guide lies who is on her front: on a futon, a little turned, so that her face looks at you.
 const OWN = { terrace: { sun: 0xfff0d4, sun2: 0xdfe9ff, stir: 1.7, shine: .05, day: { rim: 3.6, rim2: 1.2, key: 1.35, front: 1.15, hemi: .22, env: .62 }, night: { rim: .26, front: .66 } }, rest: { sun: 0xf0ffd8, sun2: 0xf6ffe0, stir: 1.1, shine: .03, day: { rim: 2.9, rim2: 1.2, key: 1.05, front: 1.35, hemi: .34, env: .8 }, night: { rim: .12 } } };
-const LIES = { at: [.07, .082, .05], turn: -.25, high: .066 };
+// Beside the futon: for the guide who lies there, the camera comes close and down to the height of her eyes, right in front of her face. From there the room has a picture of its own (near-), out of focus as a lens would see it.
+// eye: where the camera is. tx, ty, cy: half the width and height of that picture and how far its middle is above the eyes, as slopes. Then what is seen of it, half its height (on a phone half its width) and where its middle is: while she leads, and beside the menu
+const NEAR = { wide: { eye: [.072, .497, 4.75], tx: .616, ty: .28, cy: -.04, lead: [.178, 0, .011], menu: [.200, -.40, .010] }, tall: { eye: [.068, .470, 4.75], tx: .1886, ty: .44, cy: -.135, lead: [.128, 0, .017], menu: [.158, 0, -.150] } };
+const LIES = { at: [0, .082, .05], turn: .15, high: .066 };
 export function makeRoom(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.toneMapping = T.AgXToneMapping; gl.toneMappingExposure = 1.42; gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap; gl.autoClear = false; gl.setClearColor(0x1c130d); const mat = [new T.Plane(new T.Vector3(0, 1, 0), -.0078)]; // a body that presses into the mat is cut off at its surface
-  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, eye = new T.Vector3(), zoom = 1, want = [0, 0, 1], lit = null;
+  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, eye = new T.Vector3(), up = new T.Vector3(0, 1, 0), zoom = 1, close = 0, want = [0, 0, 1, 0], part = null, lit = null; const framing = () => NEAR[wantKind()][want[4] || 'lead'];
   const pic = u => pics[u] ||= loader.loadAsync(u).then(t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   // the garden, stirred by a light wind, with the room's picture over it
-  const u = { garden: { value: null }, room: { value: null }, time: { value: 0 }, view: { value: new T.Vector4() }, scale: { value: new T.Vector2(1, 1) }, fade: { value: 0 }, dim: { value: 0 }, night: { value: 0 }, eve: { value: null }, own: { value: 0 }, lamp: { value: new T.Vector2() } };
+  const u = { garden: { value: null }, room: { value: null }, time: { value: 0 }, view: { value: new T.Vector4() }, scale: { value: new T.Vector2(1, 1) }, fade: { value: 0 }, dim: { value: 0 }, night: { value: 0 }, eve: { value: null }, own: { value: 0 }, lamp: { value: new T.Vector2() }, soft: { value: null }, view2: { value: new T.Vector4() }, low: { value: 0 } };
   const plate = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `
-    uniform sampler2D garden, room, eve; uniform vec2 scale; uniform float time, fade, dim, night, own; uniform vec2 lamp; uniform vec4 view; varying vec2 p; // view: centre and half-size of what is seen, as a share of the picture
+    uniform sampler2D garden, room, eve, soft; uniform vec4 view2; uniform float low; uniform vec2 scale; uniform float time, fade, dim, night, own; uniform vec2 lamp; uniform vec4 view; varying vec2 p;
+    vec3 beside() { vec2 b = view2.xy + p * view2.zw; float m = clamp(texture2D(soft, b * .5 + .5).a * 2. - 1., 0., 1.); b.x += (sin(b.y * 4. + time * .7 + b.x * 3.) * .0030 + sin(b.x * 9. + time * 1.3) * .0012) * m; b.y += (sin(b.x * 6. - time * .9 + b.y * 3.) * .0032 + sin(b.y * 11. + time * 1.5) * .0012) * m; return texture2D(soft, b * .5 + .5).rgb * mix(1., .60, smoothstep(.83, 1., night)) * mix(1., .55, dim); }
+    // view: centre and half-size of what is seen, as a share of the picture
     void main() {
+      if (low > .999) { gl_FragColor = vec4(beside() * fade, 1.); return; }
       vec2 q = view.xy + p * view.zw; vec4 r = texture2D(room, q * .5 + .5);
       if (own > .001) { // a place with a picture of its own for the day and one for the night
         float m = clamp(r.a * 2. - 1., 0., 1.) * own; vec2 b = q; b.x += (sin(q.y * 5. + time * .8 + q.x * 3.) * .0013 + sin(q.x * 17. + time * 1.6) * .0006) * m; b.y += (sin(q.x * 9. - time * 1. + q.y * 3.) * .0015 + sin(q.y * 21. + time * 1.9) * .0006) * m;
-        vec3 c = mix(texture2D(room, b * .5 + .5).rgb, texture2D(eve, b * .5 + .5).rgb, smoothstep(0., .8, night)) * mix(1., .60, smoothstep(.83, 1., night)); c *= mix(1., .55, dim); gl_FragColor = vec4(c * fade, 1.); return; }
+        vec3 c = mix(texture2D(room, b * .5 + .5).rgb, texture2D(eve, b * .5 + .5).rgb, smoothstep(0., .8, night)) * mix(1., .60, smoothstep(.83, 1., night)); c *= mix(1., .55, dim); if (low > .001) c = mix(c, beside(), low); gl_FragColor = vec4(c * fade, 1.); return; }
       vec2 g = q * scale; vec2 a = g; float high = smoothstep(-.35, .7, g.y);
       a.x += (sin(g.y * 9. + time * .9 + g.x * 5.) * .0016 + sin(g.x * 23. + time * 1.7) * .0008) * high; a.y += (sin(g.x * 13. - time * 1.1 + g.y * 4.) * .0014 + sin(g.y * 31. + time * 2.1) * .0006) * high;
       vec3 out_ = texture2D(garden, clamp(a, -1., 1.) * .5 + .5).rgb; vec3 c = mix(out_, r.rgb, r.a);
       if (night > .001) { // after dark: a paper lantern lights the room, and the garden is blue
         vec2 l = (q - lamp) * vec2(1.15, .95); float glow = exp(-dot(l, l) * 1.9), wide = exp(-dot(l, l) * .55); vec3 wood = mix(r.rgb, vec3(dot(r.rgb, vec3(.3, .55, .15))) * vec3(1.12, 1., .84), .42), in_ = pow(wood, vec3(1.12)) * (vec3(.070, .062, .078) + vec3(.92, .60, .33) * glow * .80 + vec3(.40, .26, .16) * wide * .55);
         vec3 far = pow(out_, vec3(1.35)) * vec3(.055, .095, .19); c = mix(c, mix(far, in_, r.a), night); }
-      c *= mix(1., .55, dim); gl_FragColor = vec4(c * fade, 1.); }` })); plate.frustumCulled = false; back.add(plate); const noCam = new T.Camera();
+      c *= mix(1., .55, dim); if (low > .001) c = mix(c, beside(), low); gl_FragColor = vec4(c * fade, 1.); }` })); plate.frustumCulled = false; back.add(plate); const noCam = new T.Camera();
   // light: soft daylight from the window behind, warm light from the room in front
   const rim = new T.DirectionalLight(0xf2ffe2, 3.0); rim.position.set(-1.1, 3.4, -3.2); const rim2 = new T.DirectionalLight(0xfff0d2, 1.2); rim2.position.set(2.4, 2.2, -2.0); const key = new T.DirectionalLight(0xffecd6, 1.5); key.position.set(-1.5, 5.2, 2.6 + MAT); const front = new T.DirectionalLight(0xffe6cf, 1.9); front.position.set(-2.6, 2.3, 3.4); sc.add(front); const hemi = new T.HemisphereLight(0xfff1df, 0x8a5636, .45); sc.add(rim, rim2, key, hemi);
   for (const [l, r] of [[key, 1], [rim, 1]]) { l.target.position.set(0, .8, MAT); sc.add(l.target); if (l === rim) l.position.z += MAT; l.castShadow = true; l.shadow.mapSize.set(768, 768); l.shadow.normalBias = .02; l.shadow.bias = -.0003; l.shadow.radius = 9; l.shadow.blurSamples = 14; Object.assign(l.shadow.camera, { left: -1.5, right: 1.5, top: 1.9, bottom: -1.6, near: .5, far: 12 }); }
@@ -56,18 +62,29 @@ export function makeRoom(canvas) {
   async function lightTo(v, now) { // the light changes when the picture for it is here
     const s = season, k = wantKind(); if (OWN[s] && kind === k && has === `${s} ${k}`) { const t = await pic(`room/${s}-${k}-${hour(v)}.webp`).catch(() => null); if (night !== v || season !== s || kind !== k) return; if (t) (hour(v) === 'night' ? u.eve : u.room).value = t; } aim = v; if (now) evening(dusk = v);
   }
+  // the picture that is seen from beside the futon. Without it, the room's own picture is moved to fit
+  let besides = ''; async function beside() { const s = season, k = wantKind(), f = `${s}-${k}`; if (besides === f) return; besides = f; const t = await pic(`room/near-${f}.webp`).catch(() => null); if (besides === f) { u.soft.value = t; frame(); } }
   async function dress(s, k) {
+    if (want[3]) beside();
     if (OWN[s]) { const h = hour(night), t = await pic(`room/${s}-${k}-${h}.webp`); if (s !== season || k !== wantKind()) return; u.room.value = u.eve.value = t; u.own.value = OWN[s].stir; has = `${s} ${k}`; kind = k; frame(); if (hour(night) !== h) lightTo(night, true); else { aim = night; evening(dusk = night); } return; }
     has = ''; const [g, r] = await Promise.all([pic(`room/garden-${s}.webp`), pic(`room/${k}-${s}.webp`)]); if (s !== season || k !== wantKind()) return; u.garden.value = g; u.room.value = r; u.own.value = 0; kind = k; frame(); }
   function frame() {
-    const v = VIEWS[kind]; if (!v) return; const a = W / H, s = (kind === 'wide' ? Math.min(1, v.tx / v.ty / a) : Math.min(1, a / (v.tx / v.ty))) / zoom, ty = kind === 'wide' ? v.ty * s : v.tx * s / a, tx = ty * a;
-    const cx = Math.max(tx - v.tx, Math.min(v.tx - tx, shiftX * tx)), cy = Math.max(ty - v.ty, Math.min(v.ty - ty, shiftY * ty)), n = .1; cam.position.set(0, EYE, v.z); cam.projectionMatrix.makePerspective((cx - tx) * n, (cx + tx) * n, (cy + ty) * n, (cy - ty) * n, n, 40); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    u.view.value.set(cx / v.tx, cy / v.ty, tx / v.tx, ty / v.ty); const far = v.z + 4, gh = Math.tan(.21) * 11; u.scale.value.set(v.tx * far / (gh * 2000 / 930), v.ty * far / gh);
+    const v = VIEWS[kind]; if (!v) return; part ||= [...framing()]; const a = W / H, s = (kind === 'wide' ? Math.min(1, v.tx / v.ty / a) : Math.min(1, a / (v.tx / v.ty))) / zoom, ty = kind === 'wide' ? v.ty * s : v.tx * s / a, tx = ty * a;
+    let cx = Math.max(tx - v.tx, Math.min(v.tx - tx, shiftX * tx)), cy = Math.max(ty - v.ty, Math.min(v.ty - ty, shiftY * ty)), X = tx, Y = ty; const n = .1; cam.position.set(0, EYE, v.z);
+    if (close > .0005) { // on the way to her side, or there
+      const N = NEAR[kind], half = kind === 'wide' ? part[0] * Math.min(1, N.tx / N.ty / a) : part[0] * Math.min(1, a / (N.tx / N.ty)) / a, ny = Math.min(half, N.ty), nx = ny * a, mix = (p, q) => p + (q - p) * close; cam.position.set(mix(0, N.eye[0]), mix(EYE, N.eye[1]), mix(v.z, N.eye[2])); Y = Math.exp(mix(Math.log(ty), Math.log(ny))); X = Y * a;
+      cx = mix(cx, Math.max(nx - N.tx, Math.min(N.tx - nx, part[1] * nx))); cy = mix(cy, Math.max(N.cy + ny - N.ty, Math.min(N.cy + N.ty - ny, part[2])));
+      const e = cam.position, g = e.z / N.eye[2]; u.view2.value.set(((e.x - N.eye[0]) / N.eye[2] + cx * g) / N.tx, ((e.y - N.eye[1]) / N.eye[2] + cy * g - N.cy) / N.ty, X * g / N.tx, Y * g / N.ty);
+    }
+    const t = Math.max(0, Math.min(1, (close - .5) / .45)); u.low.value = u.soft.value ? t * t * (3 - 2 * t) : 0;
+    cam.projectionMatrix.makePerspective((cx - X) * n, (cx + X) * n, (cy + Y) * n, (cy - Y) * n, n, 40); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    // from another place, the picture is moved as its window wall would move
+    const e = cam.position, g = e.z / v.z; u.view.value.set((e.x / v.z + cx * g) / v.tx, ((e.y - EYE) / v.z + cy * g) / v.ty, X * g / v.tx, Y * g / v.ty); const far = v.z + 4, gh = Math.tan(.21) * 11; u.scale.value.set(v.tx * far / (gh * 2000 / 930), v.ty * far / gh);
   }
   function size() { W = innerWidth; H = innerHeight; const small = Math.min(W, H) < 600, r = Math.min(devicePixelRatio || 1, small ? 2 : 1.75, 3000 / Math.max(W, H)); gl.setPixelRatio(Math.max(1, r)); gl.setSize(W, H, false); const d = gl.getDrawingBufferSize(new T.Vector2()); fu.px.value.copy(d); rt.setSize(Math.round(d.x / 3), Math.round(d.y / 3)); if (wantKind() !== kind) dress(season, wantKind()); else frame(); }
   addEventListener('resize', size);
   // Once loaded, a trainer is kept. If the connection drops halfway, the next request tries again.
-  const load = name => bodies[name] ||= loadBody(name).then(async b => { b.fig = b.seat?.lies ? lying(b) : figure(b); if (b.seat?.lies) b.fig.set(STAND); else if (b.seat) b.fig.set({ ...STAND, ...P.sit }); else b.fig.learn(P.four); b.group.position.set(0, .007, MAT); if (b.seat?.lies) { const inner = new T.Group(); inner.add(...b.group.children); inner.position.set(...LIES.at); inner.rotation.y = LIES.turn; b.group.add(inner, bed(LIES)); } await lit; try { await gl.compileAsync(b.group, cam, sc); } catch { /* then it is made ready at the first drawing */ } b.group.visible = false; sc.add(b.group); return b; }).catch(e => { delete bodies[name]; throw e; });
+  const load = name => bodies[name] ||= loadBody(name).then(async b => { b.fig = b.seat?.lies ? lying(b) : figure(b); if (b.seat?.lies) b.fig.set(STAND); else if (b.seat) b.fig.set({ ...STAND, ...P.sit }); else b.fig.learn(P.four); b.group.position.set(0, .007, MAT); if (b.seat?.lies) { const inner = new T.Group(); inner.add(...b.group.children); inner.position.set(...LIES.at); inner.rotation.y = LIES.turn; b.group.add(inner, bed(LIES)); b.inner = inner; } await lit; try { await gl.compileAsync(b.group, cam, sc); } catch { /* then it is made ready at the first drawing */ } b.group.visible = false; sc.add(b.group); return b; }).catch(e => { delete bodies[name]; throw e; });
   async function trainer(name) { const b = await load(name); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; b.group.add(things.all); return b; }
   size();
   return {
@@ -75,10 +92,10 @@ export function makeRoom(canvas) {
     async season(s) { season = s; await Promise.all([dress(s, wantKind()), lit = light(s)]); }, ahead(n) { load(n).catch(() => {}); }, trainer(n) { trainer.want = n; return trainer(n); }, get who() { return who; },
     // where the trainer stands on the screen: sideways and up-and-down shares of half the screen, and how close
     // where the person who watches is, seen from the trainer
-    viewer() { return who ? eye.copy(cam.position).sub(who.group.position).divideScalar(who.group.scale.x) : null; },
-    look(x, y, z = 1) { want = [x, y, z]; }, snap() { [shiftX, shiftY, zoom] = want; frame(); }, dim(v) { u.dim.value = v; }, night(v, now) { night = v; if (OWN[season]) lightTo(v, now); else { aim = v; if (now) evening(dusk = v); } },
+    viewer() { if (!who) return null; eye.copy(cam.position).sub(who.group.position).divideScalar(who.group.scale.x); return who.inner ? eye.sub(who.inner.position).applyAxisAngle(up, -who.inner.rotation.y) : eye; },
+    look(x, y, z = 1, near = '') { want = [x, y, z, near ? 1 : 0, near || want[4]]; if (near) beside(); }, snap() { [shiftX, shiftY, zoom, close] = want; part = [...framing()]; frame(); }, dim(v) { u.dim.value = v; }, night(v, now) { night = v; if (OWN[season]) lightTo(v, now); else { aim = v; if (now) evening(dusk = v); } },
     draw(dt, time) {
-      u.time.value = time; u.fade.value = Math.min(1, u.fade.value + (kind ? dt * .9 : 0)); const k = 1 - Math.exp(-dt * 2.6), d = [want[0] - shiftX, want[1] - shiftY, want[2] - zoom]; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > .0005) { shiftX += d[0] * k; shiftY += d[1] * k; zoom += d[2] * k; frame(); }
+      u.time.value = time; u.fade.value = Math.min(1, u.fade.value + (kind ? dt * .9 : 0)); const k = 1 - Math.exp(-dt * 2.6), d = [want[0] - shiftX, want[1] - shiftY, want[2] - zoom, want[3] - close, ...framing().map((x, i) => x - part[i])]; if (d.reduce((a, x) => a + Math.abs(x), 0) > .0005) { shiftX += d[0] * k; shiftY += d[1] * k; zoom += d[2] * k; close += d[3] * k; for (let i = 0; i < 3; i++) part[i] += d[4 + i] * (close < .02 ? 1 : k); frame(); }
       if (Math.abs(aim - dusk) > .002) evening(dusk += (aim - dusk) * (1 - Math.exp(-dt * 1.4))); if (dusk > .001) { cam.updateMatrixWorld(); findLamp(); }
       if (fall.visible) fall.drift(time); gl.setRenderTarget(null); gl.clear(); if (!kind) return; gl.render(back, noCam); gl.clearDepth();
       if (who) {

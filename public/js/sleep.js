@@ -41,7 +41,7 @@ export const SRC2 = {
   medit: ['Review of 18 trials, 2019', 'Mindfulness meditation and sleep', 'https://pubmed.ncbi.nlm.nih.gov/30575050/']
 };
 export const SLEEP = {
-  ...LIE, // Nagi's four, for lying down
+  ...LIE, // Grace's four, for lying down
   /* ---- before bed ---- */
   wind: {
     name: 'Wind down for tonight', short: 'Wind down', good: 'Calm the evening before bed.', needs: 'A pen, some paper, and a cushion or a chair.', evening: 1, end: 'Go to bed when you feel sleepy. Sleep well.',

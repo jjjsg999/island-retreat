@@ -1,4 +1,4 @@
-// node tests/seated.cjs out.jpg W H night x,y,zoom columns shape,shape,… : the mentor in the real room, sitting, or standing with STAND=1, or whoever WHO names (nagi). night: 0 by day, 1 after dark. Q=2 draws at double sharpness.
+// node tests/seated.cjs out.jpg W H night x,y,zoom columns shape,shape,… : the mentor in the real room, sitting, or standing with STAND=1, or whoever WHO names (grace). night: 0 by day, 1 after dark. Q=2 draws at double sharpness.
 const { srv, chromium, args } = require('./serve.cjs'), [, , out, W, H, night, at, cols, names] = process.argv;
 (async () => {
   await new Promise(r => srv.listen(0, r)); const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args }), p = await (await br.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +(process.env.Q || 1) })).newPage(), fs = []; let i = 0;

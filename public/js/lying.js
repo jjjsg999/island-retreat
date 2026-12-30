@@ -1,4 +1,4 @@
-// lying.js: what Nagi says on the sleep pages: four routines for lying down, led by her voice. Your eyes are closed for most of them, so the picture grows dark (dim) and only the voice stays.
+// lying.js: what Grace says on the sleep pages: four routines for lying down, led by her voice. Your eyes are closed for most of them, so the picture grows dark (dim) and only the voice stays.
 // Steps are as in sleep.js, and every part names where it comes from, in SRC2. The same sources, with notes, are in the owner's sheet "Island Retreat exercise sources". Change both together.
 import { P } from './poses.js';
 const say = (text, pause = 1, p = P.lies, x = {}) => ({ p, t: 2.4, say: text, pause, ...x }), low = (text, pause = 2) => say(text, pause, P.liesShut), hold = (text, s, x = {}) => ({ p: P.lies, t: 2.4, hold: s, say: text, pause: s, ...x });
@@ -64,5 +64,5 @@ export const LIE = {
   },
   word: { ...word(420), pair: ['word', '10 minutes', 'word20', '20 minutes'] }, word20: { ...word(1020), pair: ['word', '10 minutes', 'word20', '20 minutes'] }
 };
-export const NAGI = { hello: 'Hello. I am Nagi. Make yourself comfortable, and let me do the talking.' };
-export const LINES3 = [...new Set([...Object.values(LIE).flatMap(s => s.blocks.flatMap(b => b.steps.map(x => x.say))), ...Object.values(NAGI)].filter(Boolean))];
+export const GRACE = { hello: 'Hello. I am Grace. Make yourself comfortable, and let me do the talking.' };
+export const LINES3 = [...new Set([...Object.values(LIE).flatMap(s => s.blocks.flatMap(b => b.steps.map(x => x.say))), ...Object.values(GRACE)].filter(Boolean))];

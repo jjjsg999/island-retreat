@@ -38,6 +38,14 @@ export const STAND = {
 // From one direction to another, some of the way along the shortest arc.
 const arc = (a, b, t) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), t));
 const CLOSED = [0, 0, 0];
+// Eyes rest on whoever watches (life.watch, a place in the body's own space), however the head turns, and now and then glance aside (life.glance, in degrees). The upper lids go a little of the way with them: down when she looks down, up when she looks up.
+// turn and at: how the head is turned and where its joint is now, joint: where that is at rest. most: how far the eyes go, in degrees
+const aim = V(), back = Q();
+function watch(b, turn, at, joint, o, life, most = 24) {
+  const e = b.eyes, g = life.glance || CLOSED, r = e.roll * D; let x = o.gx, y = -o.gy; if (life.watch?.isVector3 && Math.abs(o.gx) + Math.abs(o.gy) < .5) { aim.copy(e.at).sub(joint).applyQuaternion(turn).add(at); aim.subVectors(life.watch, aim).applyQuaternion(back.copy(turn).invert()); const u = aim.x * cos(r) - aim.y * sin(r), v = aim.x * sin(r) + aim.y * cos(r); x = Math.atan2(u, aim.z) / D; y = Math.atan2(v, hypot(u, aim.z)) / D; }
+  // when the head is turned far away, the eyes do not try to follow
+  const far = 1 - S(most, most + 18, hypot(x, y)); x = clamp(x * far, -most, most) + g[0]; y = clamp(y * far, -16, 15) + g[1]; e.gaze.set(x * D, y * D); return clamp(-y * .013, -.10, .30);
+}
 export function figure(b) {
   const { rest: J, bones, parent, seat } = b, level = b.roll && euler(0, 0, -b.roll), H = seat ? seat.tall : 1.0 * (J.head.y + .16), G = {}, P0 = {}, w = {}; // G: turns, P0: places, both in the body's own space
   const order = Object.keys(J), kids = n => order.filter(k => parent[k] === n);
@@ -70,7 +78,7 @@ export function figure(b) {
     // the hips come down until both legs reach
     if (o.low < .5 && !seat) for (let i = 0; i < 3; i++) for (const s of ['L', 'R']) { if (o[s + 'perch'] > .02 || o[s + 'y'] > .02) continue; const h = placeOf('upperleg01.' + s, qp, P0.pelvis), t = feet[s].at, R = (side[s].Lt + side[s].Ls) * .9965, dx = hypot(h.x - t.x, h.z - t.z); if (dx >= R) continue; const top = t.y + Math.sqrt(R * R - dx * dx); if (h.y > top) P0.pelvis.y -= h.y - top; }
     // back, neck and head
-    const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside + (life.tilt || 0)); if (level) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
+    const ch = life.chest || CLOSED, tuck = o.tuck - (life.slide || 0), cr = euler(o.cp - br * 2.6 + ch[0], o.cyaw + sway[2] * .6 + ch[1], o.cside + ch[2]), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside + (life.tilt || 0)); if (level) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * tuck : -21 * tuck))));
     // a mentor who sits on her heels keeps her legs as they are
     if (seat) { for (const n of order) if (/leg|foot|toes/.test(n)) put(n, qp); } else { for (const s of ['L', 'R']) leg(o, s, qp, feet, face, 0); for (const s of ['L', 'R']) if (o[s + 'perch'] > 0) leg(o, s, qp, feet, face, 1); }
     for (const s of ['L', 'R']) { put('eye.' + s, G.head.clone().multiply(euler(o.gy + (life.gaze?.[1] || 0), o.gx + (life.gaze?.[0] || 0), 0))); arm(o, s, qc, br, face); }
@@ -78,15 +86,8 @@ export function figure(b) {
     if (J.tail) { const c = V(0, 0, 1).applyQuaternion(qc).y, over = S(.25, .8, -c), dir = V(0, -(1 - c * c) - .5 * over, 0).addScaledVector(V(0, -1, -.1).applyQuaternion(qc), .12 + .5 * over).addScaledVector(V(-1, 0, 0).applyQuaternion(qc), .75 * over).addScaledVector(V(1, 0, 0).applyQuaternion(qc), max(0, c) * 1.3).normalize(), d0 = V(0, -1, -.06).normalize().applyQuaternion(G.head); if (b.high) { const l = dir.applyQuaternion(G.head.clone().invert()); l.z = min(l.z, -.06); l.normalize().applyQuaternion(G.head); } put('tail', Q().setFromUnitVectors(d0, dir).multiply(G.head)); }
     // hand the turns to the joints
     for (const n of order) { const p = parent[n]; if (p) bones[n].quaternion.copy(G[p]).invert().multiply(G[n]); else { bones[n].quaternion.copy(G[n]); bones[n].position.copy(P0[n]); } }
-    const lid = b.eyes ? watch(o, life) : 0, m = life.mouth || CLOSED, f = life.face, shut = clamp(max(lid + (life.blink || 0) * (1 - lid), o.shut), -.14, 1); if (b.eyes) b.eyes.uniforms.eShut.value = shut; b.morph('breath', br); b.morph('blink', shut); b.morph('open', m[0]); b.morph('wide', m[1]); b.morph('round', m[2]);
+    const lid = b.eyes ? watch(b, G.head, P0.head, J.head, o, life) : 0, m = life.mouth || CLOSED, f = life.face, shut = clamp(max(lid + (life.blink || 0) * (1 - lid), o.shut), -.14, 1); if (b.eyes) b.eyes.uniforms.eShut.value = shut; b.morph('breath', br); b.morph('blink', shut); b.morph('open', m[0]); b.morph('wide', m[1]); b.morph('round', m[2]);
     if (b.faces) for (const k of b.faces) b.morph(k, f?.[k] || 0);
-  }
-  // Her eyes rest on whoever watches (life.watch, a place in the body's own space), however her head turns, and now and then glance aside (life.glance, in degrees). The upper lids go a little of the way with them: down when she looks down, up when she looks up.
-  const roll = (b.eyes?.roll || 0) * D, aim = V();
-  function watch(o, life) {
-    const e = b.eyes, g = life.glance || CLOSED; let x = o.gx, y = -o.gy; if (life.watch && Math.abs(o.gx) + Math.abs(o.gy) < .5) { aim.copy(e.at).sub(J.head).applyQuaternion(G.head).add(P0.head); aim.subVectors(life.watch, aim).applyQuaternion(G.head.clone().invert()); const u = aim.x * cos(roll) - aim.y * sin(roll), v = aim.x * sin(roll) + aim.y * cos(roll); x = Math.atan2(u, aim.z) / D; y = Math.atan2(v, hypot(u, aim.z)) / D; }
-    // when the head is turned far away, the eyes do not try to follow
-    const far = 1 - S(24, 42, hypot(x, y)); x = clamp(x * far, -24, 24) + g[0]; y = clamp(y * far, -16, 15) + g[1]; e.gaze.set(x * D, y * D); return clamp(-y * .013, -.10, .30);
   }
   function arm(o, s, qc, br, face) {
     const q = side[s], g = q.sg, on = o[s + 'to'], M = (x, y, z) => V(x * g, y, z).applyQuaternion(qc); let up = o[s + 'up'] + br * 1.2, fwd = o[s + 'fwd'], up2 = up, spot, el2, hq, flatten = 0;
@@ -141,9 +142,15 @@ export function figure(b) {
   return { set, info, learn, free: b.roll ? 1 : .5, own: b.roll ? 2.5 : 0, lively: b.faces ? (seat ? -3.6 : -.8) : 0 };
 }
 // The guide who lies on her front stays as she is. She only breathes, blinks, speaks, moves her head by a few degrees together with the hand it rests on, and sways her feet.
+// She was supplied with a wide smile. life.face.smile says how much of it there is now: at 0 her face rests, with less than two thirds she smiles with her lips closed, and only above that do her teeth show. Cheeks, lower lids and the folds of the smile go with it.
 export function lying(b) {
-  const info = { H: b.seat.tall, lies: true, o: { ...STAND, low: 0 }, P: {} }, few = (v, m) => m * Math.tanh(v / m);
-  const set = (o, life = {}) => { const br = life.breath || 0, f = life.feet || [0, 0], m = life.mouth || CLOSED; b.bones.head.quaternion.copy(euler(few(o.hp * .4 + (life.nod || 0) * .6 - br * .7, 2.2), few(o.hyaw * .3 + (life.look || 0) * .4, 2.4), few(o.hside * .3 + (life.tilt || 0) * .4, 2.2))); b.bones.shin.quaternion.copy(euler(f[0], 0, f[1])); b.morph('breath', br); b.morph('blink', max(life.blink || 0, o.shut)); const say = [m[0] * .60, m[1] * .2, m[2] * .9, m[3] || 0]; ['open', 'wide', 'round', 'shut'].forEach((k, i) => b.morph(k, say[i])); /* she smiles already, and speaks softly: a small opening is enough */ };
-  return { set, info, learn() {}, free: 1, own: 0 };
+  const J = b.rest, info = { H: b.seat.tall, lies: true, o: { ...STAND, low: 0 }, P: {} }, few = (v, m) => m * Math.tanh(v / m), at = J.head.clone().sub(J.pelvis);
+  const set = (o, life = {}) => {
+    const br = life.breath || 0, f = life.feet || [0, 0], m = life.mouth || CLOSED, q = b.bones.head.quaternion.copy(euler(few(o.hp * .4 + (life.nod || 0) * .7 - br * .7, 4), few(o.hyaw * .3 + (life.look || 0) * .6, 4.6), few(o.hside * .3 + (life.tilt || 0) * .5, 3.8))); b.bones.shin.quaternion.copy(euler(f[0], 0, f[1]));
+    const F = life.face || {}, x = F.smile ?? 1, s = clamp(x * .64 * S(.25, .85, x), 0, 1), shuts = 1 - S(.60, .96, s), lid = watch(b, q, J.head, J.head, o, life, 22), shut = clamp(max(lid + (life.blink || 0) * (1 - lid), o.shut), -.14, 1); b.eyes.uniforms.eShut.value = shut; const calm = (1 - s) * .86; b.eyes.uniforms.eEase.value = min(1, (1 - s) * 1.1); b.morph('breath', br); b.morph('blink', shut);
+    b.morph('calm', calm); b.morph('close', shuts); b.morph('open', m[0] * (.64 + .52 * shuts)); b.morph('wide', m[1] * .3); b.morph('round', m[2] * .9); b.morph('shut', (m[3] || 0) * (1 - shuts)); for (const k of ['browL', 'browR', 'tender']) b.morph(k, F[k] || 0);
+  };
+  // lively: see figure(). manner: she rests most of the time, and her smiles are short (alive.js). A small smile while she speaks hardly shows; one that is meant does
+  return { set, info, manner: { warm: [.72, 1.0], spell: [4, 7.5], calm: [11, 20] }, learn() {}, free: 1, own: 0, lively: b.faces ? -.4 : 0 };
 }
 export const blend = (a, b, t) => { const o = {}; for (const k in STAND) o[k] = lerp(a[k] ?? STAND[k], b[k] ?? STAND[k], t); return o; }, pose = p => ({ ...STAND, ...p });

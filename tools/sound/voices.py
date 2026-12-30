@@ -7,5 +7,5 @@ def model():
         g.node.insert(i + 1, helper.make_node('Cast', [long_], ['duration'], name='dur_out', to=TensorProto.INT64)); g.output.append(helper.make_tensor_value_info('duration', TensorProto.INT64, ['n'])); onnx.save(m, 'kokoro-timed.onnx')
     from kokoro_onnx import Kokoro; return Kokoro('kokoro-timed.onnx', 'voices-v1.0.bin')
 soft = lambda k: k.get_voice_style('af_heart') * .52 + k.get_voice_style('af_nicole') * .48   # Sayo's voice is a softer, slower blend: half of Hana's voice and half of a hushed one
-calm = lambda k: k.get_voice_style('af_bella') * .55 + k.get_voice_style('af_nicole') * .45   # Nagi: a warmer voice, hushed in the same manner
-V = {'woman': lambda k: ('af_heart', 'en-us', .84), 'man': lambda k: ('am_michael', 'en-us', .86), 'sayo': lambda k: (soft(k), 'en-us', .80), 'nagi': lambda k: (calm(k), 'en-us', .76), 'night': lambda k: (soft(k), 'en-us', .74)}
+calm = lambda k: k.get_voice_style('af_bella') * .55 + k.get_voice_style('af_nicole') * .45   # Grace: a warmer voice, hushed in the same manner
+V = {'woman': lambda k: ('af_heart', 'en-us', .84), 'man': lambda k: ('am_michael', 'en-us', .86), 'sayo': lambda k: (soft(k), 'en-us', .80), 'grace': lambda k: (calm(k), 'en-us', .76), 'night': lambda k: (soft(k), 'en-us', .74)}

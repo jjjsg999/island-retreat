@@ -1,11 +1,16 @@
-# alive.py folder out: a face that can smile, for both of Sayo's figures. It works on the finished files (…/sayo.body, …/sayo-stand.body and …/sayo-head_color.webp in folder), so every point that was there stays where it was.
+# alive.py folder out [who ...]: a face that lives, for both of Sayo's figures and for Grace. It works on the finished files (…/sayo.body, …/sayo-stand.body, …/grace.body and the pictures …/sayo-head_color.webp, …/grace-head_color.webp in folder), so every point that was there stays where it was.
 # 1. Mends the fine gaps round her eyes, where the net had been made finer on one side only.
-# 2. Takes the front of the head out as a part of its own, "face", with new shapes: smile, cheek, browL, browR and tender. L and R are her own left and right.
+# 2. Takes the front of the head out as a part of its own, "face", with new shapes: smileL, smileR, cheek, browL, browR, tender, press (the lips press together) and swallow (in her throat). L and R are her own left and right.
 # 3. Paints three small pictures of her own eyes, so that body.js can turn them: what is eye and how shaded it is, the white, and the iris.
+# Grace was supplied with a wide smile. calm.py gives her a calm face beside it, so that the smile can come and go.
 # All places on the face are in tenths of a millimetre, measured on her face held level, from a point between her eyes (EC).
 import sys, json, struct, gzip, os, numpy as np, cv2; from scipy.spatial import cKDTree; from scipy import sparse
-SRC, OUT = sys.argv[1:3]; RL = np.radians(16.5); EC = np.array([.022, 1.517]); ex = np.array([np.cos(RL), -np.sin(RL)]); ey = np.array([np.sin(RL), np.cos(RL)]); DOWN = dict(zip(('sayo', 'sayo-stand'), (.72004, 0.)))   # how much lower the seated head is
-DT = dict(float32=np.float32, int8=np.int8, uint8=np.uint8, int16=np.int16, uint16=np.uint16); S = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); SHAPES = ('smile', 'cheek', 'browL', 'browR', 'tender')
+SRC, OUT = sys.argv[1:3]
+def level(roll, at):
+    global RL, EC, ex, ey; RL = np.radians(roll); EC = np.array(at); ex = np.array([np.cos(RL), -np.sin(RL)]); ey = np.array([np.sin(RL), np.cos(RL)])
+level(16.5, [.022, 1.517]); DOWN = dict(zip(('sayo', 'sayo-stand'), (.72004, 0.)))   # how much lower the seated head is
+FRONT, LIDS, RIM = 380, (-306, 349), 0;   # RIM: how broad the dark line along the edge of the upper lid is, which must not be stretched when the lid comes down
+DT = dict(float32=np.float32, int8=np.int8, uint8=np.uint8, int16=np.int16, uint16=np.uint16); S = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); SHAPES = ('smileL', 'smileR', 'cheek', 'browL', 'browR', 'tender', 'press', 'swallow')
 def read(f):
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; B = b[8 + n:]; H = json.loads(b[8:8 + n]); return H, {k: {m: (np.frombuffer(B, DT[v[2]], v[1], v[0]).copy() if isinstance(v, list) else v) for m, v in d.items()} for k, d in H['parts'].items()}
 def write(f, H, P):
@@ -63,16 +68,18 @@ def field(q):
     "how each shape moves the skin at q, in tenths of a millimetre: right, up, forward on the level face"
     x, y = q[:, 0], q[:, 1]; G = lambda cx, cy, sx, up, dn=None: np.exp(-((x - cx) / sx) ** 2 / 2 - ((y - cy) / np.where(y > cy, up, dn or up)) ** 2 / 2); D = np.zeros((len(q), len(SHAPES), 3))
     for g, c, e in ((-1, MR, EYES['R']), (1, ML, EYES['L'])):
-        a = G(c, MY + 8, 88, 84, 78); D[:, 0, 0] += g * 29 * a; D[:, 0, 1] += 41 * a; D[:, 0, 2] -= 17 * a                      # the corners of the mouth go out, up and a little back
-        a = G(c + g * 120, MY + 230, 125, 115); D[:, 0, 0] += g * 6 * a; D[:, 0, 1] += 16 * a; D[:, 0, 2] += 15 * a            # the cheek goes with them
-        a = G(c + g * 130, -330, 150, 110, 130); D[:, 1, 1] += 17 * a; D[:, 1, 2] += 17 * a; D[:, 1, 0] += g * 3 * a            # the cheek itself rises and fills
-        a = G(e, -88, 125, 26, 60); D[:, 1, 1] += 15 * a; D[:, 1, 2] += 3 * a                                                 # and the lower lid with it: a smile that reaches the eyes
-        i = 2 if g > 0 else 3; w = S(-40, 120, (x - 12) * g) * S(640, 470, (x - 12) * g); a = np.exp(-((y - 235) / np.where(y > 235, 150, 58)) ** 2 / 2) * w; D[:, i, 1] += 36 * a; D[:, i, 2] += 4 * a   # the brow
-        a = G(12 + g * 150, 200, 95, 140, 58); D[:, 4, 1] += 24 * a; D[:, 4, 0] -= g * 5 * a                                  # only its inner end: tender
-    a = np.exp(-((x - 50) / 120) ** 2 / 2) * np.exp(-((y + 640) / 60) ** 2 / 2); D[:, 0, 1] -= 3.5 * a                          # a smile draws the upper lip flatter
+        h = 0 if g > 0 else 1; a = G(c, MY + 8, 88, 84, 78); D[:, h, 0] += g * 29 * a; D[:, h, 1] += 41 * a; D[:, h, 2] -= 17 * a                      # the corners of the mouth go out, up and a little back
+        a = G(c + g * 120, MY + 230, 125, 115); D[:, h, 0] += g * 6 * a; D[:, h, 1] += 16 * a; D[:, h, 2] += 15 * a            # the cheek goes with them
+        a = G(c + g * 130, -330, 150, 110, 130); D[:, 2, 1] += 17 * a; D[:, 2, 2] += 17 * a; D[:, 2, 0] += g * 3 * a            # the cheek itself rises and fills
+        a = G(e, -88, 125, 26, 60); D[:, 2, 1] += 15 * a; D[:, 2, 2] += 3 * a                                                 # and the lower lid with it: a smile that reaches the eyes
+        i = 3 if g > 0 else 4; w = S(-40, 120, (x - 12) * g) * S(640, 470, (x - 12) * g); a = np.exp(-((y - 235) / np.where(y > 235, 150, 58)) ** 2 / 2) * w; D[:, i, 1] += 36 * a; D[:, i, 2] += 4 * a   # the brow
+        a = G(12 + g * 150, 200, 95, 140, 58); D[:, 5, 1] += 24 * a; D[:, 5, 0] -= g * 5 * a                                  # only its inner end: tender
+    a = np.exp(-((x - 50) / 120) ** 2 / 2) * np.exp(-((y + 640) / 60) ** 2 / 2); D[:, 0, 1] -= 1.75 * a; D[:, 1, 1] -= 1.75 * a                          # a smile draws the upper lip flatter
+    b = np.exp(-((x - 50) / 175) ** 4) * np.exp(-((y - MY) / 62) ** 2); D[:, 6, 1] += np.clip(-(y - MY) * .34, -13, 13) * b; D[:, 6, 2] -= 15 * b; c_ = G(MR, MY, 70, 60) + G(ML, MY, 70, 60); D[:, 6, 2] -= 6 * c_; D[:, 6, 1] += 5 * c_     # the lips press together and roll in a little
+    a = np.exp(-((x - 45) / 125) ** 2 / 2) * np.exp(-((y + 1560) / 150) ** 2 / 2); D[:, 7, 1] += 40 * a; D[:, 7, 2] += 11 * a + 9 * np.exp(-((x - 45) / 80) ** 2 / 2) * np.exp(-((y + 1500) / 70) ** 2 / 2)      # the throat rises when she swallows
     return D
 def shapes(o, low, skin):
-    q = flat(where(o, low)); k = S(-60, 60, q[:, 2] - 350) * skin * S(-1000, -930, q[:, 1]); D = field(q) * k[:, None, None]; h = 2.; Dx = (field(q + [h, 0, 0]) - field(q - [h, 0, 0])) / (2 * h) * k[:, None, None]; Dy = (field(q + [0, h, 0]) - field(q - [0, h, 0])) / (2 * h) * k[:, None, None]
+    q = flat(where(o, low)); k = np.maximum(S(-60, 60, q[:, 2] - 350) * S(-1000, -930, q[:, 1]), S(-1080, -1180, q[:, 1]) * S(150, 260, q[:, 2]) * S(-2050, -1950, q[:, 1])) * skin; D = field(q) * k[:, None, None]; h = 2.; Dx = (field(q + [h, 0, 0]) - field(q - [h, 0, 0])) / (2 * h) * k[:, None, None]; Dy = (field(q + [0, h, 0]) - field(q - [0, h, 0])) / (2 * h) * k[:, None, None]
     n = o['nor'][:, :3] / 127.; nl = np.c_[n[:, :2] @ np.stack([ex, ey], 1), n[:, 2]]; dn = np.stack([-(Dx * nl[:, None]).sum(2), -(Dy * nl[:, None]).sum(2), np.zeros((len(q), len(SHAPES)))], 2)   # how the skin turns with it, so that light and shade follow
     back = lambda V: np.concatenate([V[..., :1] * ex[0] + V[..., 1:2] * ey[0], V[..., :1] * ex[1] + V[..., 1:2] * ey[1], V[..., 2:]], -1); return back(D) * 1e-4, back(dn)
 def skin_of(o, T, tex):
@@ -99,15 +106,15 @@ def finer(o, T, pick):
     return res, np.array(out)
 def lids(o, T, low):
     "how far each point goes when the eyes are closed, in metres"
-    from scipy.interpolate import PchipInterpolator as Smooth; q = flat(where(o, low)); x, y, z = q.T; D = np.zeros((len(q), 3)); f = (z > 380) & (np.abs(x - 12) < 560) & (np.abs(y) < 200); tree = cKDTree(q[f][:, :2]); zf = z[f]
+    from scipy.interpolate import PchipInterpolator as Smooth; q = flat(where(o, low)); x, y, z = q.T; D = np.zeros((len(q), 3)); f = (z > FRONT) & (np.abs(x - MID) < 560) & (np.abs(y) < 200); tree = cKDTree(q[f][:, :2]); zf = z[f]
     def depth(px, py): d, i = tree.query(np.c_[px, py], k=16); g = np.exp(-(d / 7.) ** 2 / 2) + 1e-9; return (zf[i] * g).sum(1) / g.sum(1)
     for s, g in (('R', -1), ('L', 1)):
         up, lo = (np.array(e, float) for e in EDGE[s]); x0, x1 = up[0, 0], up[-1, 0]; X = np.linspace(x0, x1, 200); G = lambda v, a: np.convolve(np.pad(v, 30, 'edge'), (lambda k: k / k.sum())(np.exp(-(np.arange(-30, 31) / a) ** 2 / 2)), 'valid'); U, Lo = G(Smooth(*up.T)(X), 5), G(Smooth(*lo.T)(X), 5); u, l = np.interp(x, X, U), np.interp(x, X, Lo); gap = np.maximum(u - l, 0); shutline = l + .10 * gap; k = f & (x > x0 - 60) & (x < x1 + 60); out = np.maximum(x0 - x, x - x1).clip(0)
-        above, below = k & (y > u), k & (y < l); inside = k & ~above & ~below & (out == 0); H = 118.; t = np.clip((y - u) / H, 0, 1); near = S(60, 0, out); dy = np.zeros(len(q)); dy[above] = (-(.90 * gap + 1.) * (1 - t) ** 2.7 * near)[above]; dy[below] = (.10 * gap * np.exp(-((l - y) / 34.) ** 2) * near)[below]; dy[inside] = (shutline - 1.5 + (y - l) / np.maximum(gap, 1) * .5 - y)[inside]
+        above, below = k & (y > u), k & (y < l); inside = k & ~above & ~below & (out == 0); H = 118.; t = np.clip((y - u - RIM) / H, 0, 1); near = S(60, 0, out); dy = np.zeros(len(q)); dy[above] = (-(.90 * gap + 1.) * (1 - t) ** 2.7 * near)[above]; dy[below] = (.10 * gap * np.exp(-((l - y) / 34.) ** 2) * near)[below]; dy[inside] = (shutline - 1.5 + (y - l) / np.maximum(gap, 1) * .5 - y)[inside]
         m = k & (np.abs(dy) > .05); dz = depth(x[m], (y + dy)[m]) - depth(x[m], y[m]); lift = np.where(inside[m], -9., 9. * np.clip(-dy[m] / 45, 0, 1) * (1 - t[m]) + 1.5 * (above[m])); dz = dz + lift; D[m] = np.c_[np.zeros(m.sum()), dy[m], dz]
     return np.stack([D[:, 1] * ey[0], D[:, 1] * ey[1], D[:, 2]], 1) * 1e-4
 # ---- her eyes ----
-X0, X1, Y0, Y1 = -480, 544, -80, 80   # the strip of the face that holds both eyes, one pixel to a tenth of a millimetre
+X0, X1, Y0, Y1, MID = -480, 544, -80, 80, 12   # the strip of the face that holds both eyes, one pixel to a tenth of a millimetre
 LID = dict(R=([(-448, 0), (-438, 18), (-420, 30), (-400, 37), (-380, 44), (-360, 48), (-340, 50), (-320, 50), (-300, 47), (-280, 43), (-265, 38), (-250, 32), (-235, 22), (-220, 12), (-208, 1), (-200, -10)], [(-448, 0), (-430, -13), (-410, -25), (-390, -33), (-370, -38), (-350, -41), (-320, -42), (-290, -40), (-270, -35), (-250, -31), (-230, -28), (-212, -26), (-200, -10)]),
            L=([(246, -14), (252, 1), (262, 12), (280, 26), (300, 36), (320, 43), (340, 47), (360, 49), (385, 49), (405, 45), (425, 42), (445, 37), (460, 25), (468, 14), (471, 3)], [(246, -14), (254, -24), (280, -32), (300, -35), (320, -38), (340, -40), (370, -40), (395, -37), (410, -32), (430, -23), (450, -13), (462, -6), (471, 3)]))
 IRIS = dict(R=(-326., 16., 64.), L=(349.5, 15., 63.)); SPAN = 1.30; NI = 192
@@ -140,18 +147,39 @@ def eyes(o, T, low, tex):
     for s, (cx, cy, r) in IRIS.items():
         d = np.hypot(xx - cx, yy - cy) / r; m = d < SPAN; c = cv2.remap(iris, ((xx - cx) / r + SPAN) / (2 * SPAN) * NI - .5, (SPAN - (yy - cy) / r) / (2 * SPAN) * NI - .5, cv2.INTER_LINEAR); a = S(1.07, .95, d)[..., None]; comp = np.where(m[..., None], comp * (1 - a) + c * shade[..., None] * a, comp); shine = np.where(d < .92, np.maximum(shine, np.clip(lum - comp.mean(2) - .11, 0, 1) * (yy > cy - 22)), shine)
     shine = B(shine * (inner > 0), .8); shine = np.clip(shine / np.percentile(shine[shine > .02], 92), 0, 1); a = B(matte, 1.6) * np.max([S(LID[s][0][0][0] - 3, LID[s][0][0][0] + 22, xx) * S(LID[s][0][-1][0] + 3, LID[s][0][-1][0] - 18, xx) for s in 'RL'], 0); one = im * (1 - a[..., None]) + np.clip(comp + shine[..., None] * .75 * np.array([1, .98, .96]), 0, 1) * a[..., None]; return np.stack([a, shade, shine], -1), white, iris, np.vstack([im, one, white, np.stack([a, shade, shine], -1)])
-if __name__ == '__main__':
+def closing(o, T, low):
+    "a finer net round the eyes, and lids that close"
+    lid = lambda T_: (lambda c: (c[:, 2] > FRONT + 40) & (np.min([np.maximum(np.abs(c[:, 0] - m) / 172, np.abs(c[:, 1] - 12) / 78) for m in LIDS], 0) < 1))(flat(where(o, low))[T_].mean(1)); edge = lambda: np.median(np.linalg.norm(np.diff(flat(where(o, low))[T[lid(T)]][:, [0, 1]], axis=1), axis=2)); print('lid net', edge().round(1), end=' ')
+    while edge() > 7: o, T = finer(o, T, lid)
+    print('->', edge().round(1), 'tenths of a mm,', len(o['pos']), 'points'); o['blink'] = np.zeros((len(o['pos']), 4), np.int16); o['blink'][:, :3] = np.round(np.clip(lids(o, T, low) / .04, -1, 1) * 32767); return o, T
+def pictures(who, o, T, low, tex):
+    a, white, iris, look = eyes(o, T, low, tex); put = lambda n, v, q: cv2.imwrite(f'{OUT}/{who}-eyes_{n}.webp', np.round(np.clip(v, 0, 1)[..., ::-1] * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q]); put('lids', a, 92); put('white', white, 88); put('iris', iris, 92); cv2.imwrite(f'{OUT}/look-{who}.png', np.round(look[..., ::-1] * 255).astype(np.uint8)); cv2.imwrite(f'{OUT}/iris-{who}.png', np.round(iris[..., ::-1] * 255).astype(np.uint8))
+def two(name, o, T, face):
+    "the front of the head becomes a part of its own; both parts keep their points along the join, so none can open"
+    q = flat(where(o, name[1])); eye = (np.abs(q[:, 0] - MID) < 560) & (np.abs(q[:, 1]) < 130) & (q[:, 2] > FRONT + 20); mv = eye | face; 
+    for m in ('face', 'mouth', 'blink'):
+        if m in o: mv |= (o[m] != 0).any(1)
+    f = mv[T].any(1); parts = {}
+    for k, t in (('head', T[~f]), ('face', T[f])): ids, ix = np.unique(t, return_inverse=True); parts[k] = pack({m: v[ids] for m, v in o.items()}, ix.reshape(-1, 3)); print(name[0], k, len(ids), 'points', len(t), 'triangles', {m: len(v) for m, v in parts[k].items() if m.endswith('Ix')})
+    return parts
+small = lambda D, N: (np.where(np.abs(D).max(1, keepdims=True) < 1.2e-5, 0, np.round(np.clip(D / .04, -1, 1) * 32767)).astype(np.int16), np.round(np.clip(N, -1, 1) * 127).astype(np.int8))
+see = lambda low: dict(at=[float(EC[0]), float(EC[1] - low)], roll=float(np.degrees(RL)), strip=[X0, Y0, X1 - X0, Y1 - Y0], mid=MID, R=list(IRIS['R']), L=list(IRIS['L']))
+def sayo():
     tex = cv2.imread(f'{SRC}/sayo-head_color.webp')[..., ::-1] / 255.
     for who, low in DOWN.items():
         H, P = read(f'{SRC}/{who}.body'); o, T = dense(P['head'])
-        if who == 'sayo':
-            a, white, iris, look = eyes(o, T, low, tex); put = lambda n, v, q: cv2.imwrite(f'{OUT}/sayo-eyes_{n}.webp', np.round(np.clip(v, 0, 1)[..., ::-1] * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q]); put('lids', a, 92); put('white', white, 88); put('iris', iris, 92); cv2.imwrite(f'{OUT}/look.png', np.round(look[..., ::-1] * 255).astype(np.uint8)); cv2.imwrite(f'{OUT}/iris.png', np.round(iris[..., ::-1] * 255).astype(np.uint8))
-        n0 = len(o['pos']); before = {k: v.copy() for k, v in o.items()}; o, T = mend(o, T, low); assert all((o[k][:n0] == before[k]).all() for k in before), 'a point moved'
-        lid = lambda T_: (lambda c: (c[:, 2] > 420) & (np.min([np.maximum(np.abs(c[:, 0] - m) / 172, np.abs(c[:, 1] - 12) / 78) for m in (-306, 349)], 0) < 1))(flat(where(o, low))[T_].mean(1)); L = flat(where(o, low)); edge = lambda: np.median(np.linalg.norm(np.diff(flat(where(o, low))[T[lid(T)]][:, [0, 1]], axis=1), axis=2)); print('lid net', edge().round(1), end=' '); o, T = finer(o, T, lid); print('->', edge().round(1), 'tenths of a mm,', len(o['pos']), 'points'); o['blink'] = np.zeros_like(o['blink']); o['blink'][:, :3] = np.round(np.clip(lids(o, T, low) / .04, -1, 1) * 32767)
-        D, N = shapes(o, low, np.ones(len(o['pos']))); o['face'] = np.round(np.clip(D.reshape(len(D), -1) / .04, -1, 1) * 32767).astype(np.int16); o['face'][np.abs(D).reshape(len(D), -1).max(1) < 1.2e-5] = 0; o['faceN'] = np.round(np.clip(N.reshape(len(D), -1), -1, 1) * 127).astype(np.int8)
-        # the front of the head becomes a part of its own; both parts keep their points along the join, so none can open
-        mv = (o['face'] != 0).any(1) | (o['mouth'] != 0).any(1) | (o['blink'][:, :3] != 0).any(1); q = flat(where(o, low)); eye = (np.abs(q[:, 0] - 12) < 560) & (np.abs(q[:, 1]) < 130) & (q[:, 2] > 400); f = (mv | eye)[T].any(1); parts = {}
-        for name, t in (('head', T[~f]), ('face', T[f])): ids, ix = np.unique(t, return_inverse=True); parts[name] = pack({k: v[ids] for k, v in o.items()}, ix.reshape(-1, 3)); print(who, name, len(ids), 'points', len(t), 'triangles', {k: len(v) for k, v in parts[name].items() if k.endswith('Ix')})
-        for m in ('mouth', 'face'): assert m + 'Ix' not in parts['head']
-        m_, Tm = dense(P['mouth']); Dm, Nm = shapes(m_, low, 1.); m_['face'] = np.round(np.clip(Dm.reshape(len(Dm), -1) / .04, -1, 1) * 32767).astype(np.int16); m_['faceN'] = np.round(np.clip(Nm.reshape(len(Dm), -1), -1, 1) * 127).astype(np.int8)   # lips, teeth: what is behind the lips goes with the corners
-        P = {**{k: v for k, v in P.items() if k not in ('head', 'mouth')}, **parts, 'mouth': pack(m_, Tm)}; H['faces'] = list(SHAPES); H['eyes'] = dict(at=[float(EC[0]), float(EC[1] - low)], roll=16.5); write(f'{OUT}/{who}.body', H, P)
+        if who == 'sayo': pictures(who, o, T, low, tex)
+        n0 = len(o['pos']); before = {k: v.copy() for k, v in o.items()}; o, T = mend(o, T, low); assert all((o[k][:n0] == before[k]).all() for k in before), 'a point moved'; o, T = closing(o, T, low)
+        D, N = shapes(o, low, np.ones(len(o['pos']))); n = len(D); o['face'], o['faceN'] = small(D.reshape(n, -1), N.reshape(n, -1)); parts = two((who, low), o, T, np.zeros(n, bool))
+        m_, Tm = dense(P['mouth']); Dm, Nm = shapes(m_, low, 1.); n = len(Dm); m_['face'], m_['faceN'] = small(Dm.reshape(n, -1), Nm.reshape(n, -1))   # lips, teeth: what is behind the lips goes with the corners
+        P = {**{k: v for k, v in P.items() if k not in ('head', 'mouth')}, **parts, 'mouth': pack(m_, Tm)}; H['faces'] = list(SHAPES); H['eyes'] = see(low); write(f'{OUT}/{who}.body', H, P)
+def grace():
+    global X0, X1, Y0, Y1, MID, FRONT, LIDS, LID, EDGE, IRIS, RIM; import calm; level(0., calm.AT); X0, X1, Y0, Y1, MID, FRONT, LIDS, LID, EDGE, IRIS, RIM = calm.EYES; tex = cv2.imread(f'{SRC}/grace-head_color.webp')[..., ::-1] / 255.
+    H, P = read(f'{SRC}/grace.body'); o, T = dense(P['head']); pictures('grace', o, T, 0., tex); before = {k: v.copy() for k, v in o.items()}; n0 = len(o['pos']); o, T = mend(o, T, 0.); assert all((o[k][:n0] == before[k]).all() for k in before), 'a point moved'; o, T = closing(o, T, 0.); o, T = calm.net(o, T, sys.modules[__name__]); m_, Tm = dense(P['mouth'])
+    calm.corners(o, sys.modules[__name__]); calm.corners(m_, sys.modules[__name__])
+    names, D, N, Dm, Nm, ease = calm.shapes(o, T, m_, Tm, tex, sys.modules[__name__]); n = len(D); o['face'], o['faceN'] = small(D.reshape(n, -1), N.reshape(n, -1)); n = len(Dm); m_['face'], m_['faceN'] = small(Dm.reshape(n, -1), Nm.reshape(n, -1)); cv2.imwrite(f'{OUT}/grace-eyes_calm.webp', np.round(np.clip(ease, 0, 1)[..., ::-1] * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
+    P = {**{k: v for k, v in P.items() if k not in ('head', 'mouth')}, **two(('grace', 0.), o, T, np.zeros(len(D), bool)), 'mouth': pack(m_, Tm)}; H['faces'] = names; H['eyes'] = {**see(0.), 'calm': calm.BOX}; write(f'{OUT}/grace.body', H, P)
+if __name__ == '__main__':
+    todo = sys.argv[3:] or ['sayo', 'grace']
+    if 'sayo' in todo: sayo()
+    if 'grace' in todo: grace()
