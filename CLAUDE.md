@@ -6,6 +6,7 @@
 - Sayo, the mentor of the sleep pages, comes from a figure that the owner supplied. She has two figures: `sayo` sits (`tools/emi/seated`), and `sayo-stand` stands, in the same shirt with plain shorts under it in the colour of the shirt (`tools/emi/standing`). The shirt is never longer than on the seated figure. Never change her shape or her clothes without the owner's yes. The seated figure only does what can be done sitting, the standing one only what can be done standing. She was made on the free plan of Modddif (Creative Commons): the credit in the app, under Sound, must stay.
 - Nagi, who leads what is done lying down, comes from a figure that the owner supplied (`tools/emi/lying`). Never change her shape, her clothes, her picture or her position without the owner's yes. She was made on the free plan of Modddif (Creative Commons): the credit in the app, under Sound, must stay.
 - Emi keeps her present body until the owner asks for a change.
+- The cherry terrace and the resting room (`tools/room/terrace.py`, `tools/room/rest.py`) are our own design. The owner's photographs of an inn guide mood, light and layout only: no real hotel's name, logo, photograph or recognisable furniture. After dark both stay dim, because the sleep pages use them.
 - No weight, BMI, body score or "fitness age" anywhere.
 - Yoga needs no phone, sensor or board, and gives no score.
 - This repository is public. No real family names, room keys or other secrets in it.

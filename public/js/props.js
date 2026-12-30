@@ -30,6 +30,13 @@ export function props() {
     }
   };
 }
+// Cherry petals that come down on the terrace: a few at a time, turning, each on a path of its own. Where they are follows from the time alone.
+export function petals(n = 64) {
+  const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(.5, .25, .55, .8, .12, 1); s.lineTo(0, .88); s.lineTo(-.12, 1); s.bezierCurveTo(-.55, .8, -.5, .25, 0, 0); const g = new T.ShapeGeometry(s, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .35 * (p.getX(i) ** 2 + (p.getY(i) - .5) ** 2)); g.translate(0, -.5, 0); g.scale(.032, .032, .032); g.computeVertexNormals();
+  const o = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0xf9d3da, emissive: 0xf4b9c6, emissiveIntensity: .3, roughness: .7, side: T.DoubleSide }), n), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), at = V(), one = V(1, 1, 1), r = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }; o.frustumCulled = false;
+  o.drift = t => { for (let i = 0; i < n; i++) { const speed = .15 + r(i, 1) * .13, long = 3.6 / speed + 5, w = (t + r(i, 2) * long) / long, turn = Math.floor(w), a = (w - turn) * long, id = i + turn * 57, y = 3.6 - a * speed, down = Math.max(0, y), k = Math.min(a, 3.6 / speed), sway = r(id, 3) * 6.3, rest = y > 0 ? 1 : 0; at.set((r(id, 4) - .46) * 8.6 - k * .035 + Math.sin(k * .9 + sway) * .16, .012 + down, .3 + r(id, 5) * 4.4 + Math.cos(k * .7 + sway) * .12); e.set(rest ? k * (1.1 + r(id, 6)) + sway : -Math.PI / 2, rest ? k * .8 + sway : 0, sway + (rest ? Math.sin(k * 1.3) : 0)); one.setScalar(y > 0 ? Math.min(1, a) : Math.max(0, 1 + y / speed / 5)); m.compose(at, q.setFromEuler(e), one); o.setMatrixAt(i, m); } o.instanceMatrix.needsUpdate = true; };
+  return o;
+}
 // Where one lies: two tatami mats, a futon of plain cotton on them, and a quilt folded at its foot, on which the knees rest.
 export function bed({ turn, high }) {
   const g = new T.Group(); let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, page = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };

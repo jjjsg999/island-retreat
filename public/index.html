@@ -24,7 +24,7 @@
   <div id="row"><button id="back" class="quiet" hidden>Back</button><button id="all" class="go" hidden><span>All four poses</span><small id="allmin"></small></button></div>
   <div id="choices">
     <fieldset id="who"><legend>Trainer</legend></fieldset>
-    <fieldset id="season"><legend>Garden</legend></fieldset>
+    <button id="roombtn" class="quiet" aria-haspopup="dialog">Room</button>
     <button id="soundbtn" class="quiet" aria-haspopup="dialog">Sound</button>
     <button id="full" class="quiet">Full screen</button>
   </div>
@@ -34,7 +34,7 @@
   <header><h1>Sleep</h1><p id="sleeplead"></p></header>
   <div id="sleepcards" class="cards" role="group" aria-labelledby="sleeplead"></div>
   <div id="lessons" class="cards small" role="group" aria-label="Small lessons" hidden></div>
-  <div class="foot"><button id="sleepback" class="quiet">Back</button><button id="soundbtn2" class="quiet" aria-haspopup="dialog">Sound</button></div>
+  <div class="foot"><button id="sleepback" class="quiet">Back</button><button id="roombtn2" class="quiet" aria-haspopup="dialog">Room</button><button id="soundbtn2" class="quiet" aria-haspopup="dialog">Sound</button></div>
 </main>
 
 <main id="ask" class="panel" hidden>
@@ -58,6 +58,7 @@
 <dialog id="now"><h2 id="nowname"></h2><p>How is it today?</p><button data-do="show">I want to prevent it</button><button data-do="show">A mild ache I know well</button><button data-do="sharp">New, sharp or severe</button></dialog>
 <dialog id="course"><h2 id="coursehead"></h2><p id="coursetext"></p><div id="lens" role="group" aria-label="How long" hidden></div><button class="go" data-do="start">Start</button><button data-do="close">Not now</button><p class="fine">Move slowly, and stop if anything hurts. If you are pregnant, injured or have a health condition, check with your doctor first.</p><p id="coursenote" hidden></p><h3>What you will do</h3><ol id="courselist"></ol><button id="srcmore" type="button" aria-expanded="false" aria-controls="sources"></button><div id="sources" hidden><ul id="srclist"></ul><p class="fine">The mix and the timing are our own, and none of these organisations endorses this app.</p></div></dialog>
 <dialog id="care"><h2 id="carehead"></h2><p id="careintro"></p><p id="caretext"></p><ul id="carelist"></ul><p id="caremore"></p><p class="fine">If an ache has not eased after six weeks, see a doctor or a physiotherapist.</p><button class="go" data-do="close">OK</button></dialog>
+<dialog id="place"><h2>Room</h2><div id="rooms" role="group" aria-label="Room"></div><div id="lights" role="group" aria-label="Light"></div><button class="go" data-do="close">Done</button></dialog>
 <dialog id="sound"><h2>Sound</h2><label>Voice<input type="range" id="v-voice" min="0" max="1" step=".05"></label><label>Music<input type="range" id="v-music" min="0" max="1" step=".05"></label><label>Garden<input type="range" id="v-garden" min="0" max="1" step=".05"></label><button class="go" data-do="close">Done</button><button id="creditsbtn" aria-expanded="false" aria-controls="credits">Show credits</button><div id="credits" hidden>
 <p class="fine">Sayo, Nagi and Naomi: made with <a href="https://modddif.com/" target="_blank" rel="noopener">Modddif</a>, on its free plan, which shares work under a <a href="https://docs.modddif.com/account/subscription/" target="_blank" rel="noopener">Creative Commons licence</a>. Changed for this app: joints, mouths, hands, legs and part of the clothes are new.</p>
 <p class="fine">Hana, Ren and Emi: made for this app, from the public domain body of <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a>.</p>
