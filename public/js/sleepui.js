@@ -31,13 +31,13 @@ export function sleepPages(app) {
     const it = q.list[q.at]; if (!it) { q.done(q.a); return; } const asked = q.list.filter(x => !x.unless?.(q.a)), n = asked.indexOf(it);
     $('askhead').textContent = it.say; $('askmany').hidden = !it.many; $('dots').replaceChildren(...asked.map((_, i) => el('i', '', { className: i === n ? 'now' : i < n ? 'was' : '' }))); $('dots').setAttribute('aria-label', `Question ${n + 1} of ${asked.length}`);
     const picked = new Set(it.many ? q.a[it.id] || [] : []), next = $('asknext'); next.hidden = !it.many; const label = () => next.textContent = picked.size ? 'Next' : 'Skip'; label();
-    $('opts').replaceChildren(...it.opts.map(([k, t]) => { const b = button(t, () => { if (!it.many) { q.a[it.id] = k; step(1); return; } if (picked.has(k)) picked.delete(k); else { if (k === 'nothing') picked.clear(); else picked.delete('nothing'); picked.add(k); } [...$('opts').children].forEach((x, i) => x.setAttribute('aria-pressed', picked.has(it.opts[i][0]))); label(); }); b.setAttribute('aria-pressed', it.many ? picked.has(k) : q.a[it.id] === k); return b; }));
-    next.onclick = () => { q.a[it.id] = [...picked]; step(1); }; $('askback').onclick = () => step(-1); $('opts').firstChild.focus({ preventScroll: true }); body.shape && nod(n % 2); speak(it.say);
+    $('opts').replaceChildren(...it.opts.map(([k, t]) => { const b = button(t, () => { if (!it.many) { q.a[it.id] = k; body.react('yes'); step(1); return; } if (picked.has(k)) picked.delete(k); else { if (k === 'nothing') picked.clear(); else picked.delete('nothing'); picked.add(k); } [...$('opts').children].forEach((x, i) => x.setAttribute('aria-pressed', picked.has(it.opts[i][0]))); label(); }); b.setAttribute('aria-pressed', it.many ? picked.has(k) : q.a[it.id] === k); return b; }));
+    next.onclick = () => { q.a[it.id] = [...picked]; body.react(it.id === 'signs' && picked.size && !picked.has('nothing') ? 'care' : 'yes'); step(1); }; $('askback').onclick = () => step(-1); $('opts').firstChild.focus({ preventScroll: true }); body.shape && nod(n % 2); speak(it.say);
   }
   const talk = () => ask(TALK, a => { save(o => { o.talk = a; o.talkOn = day(); }); open(false); notes(true); });
   function morning() {
     const o = read(), pre = o.woke?.on === day() || o.woke?.on === day(Date.now() - 864e5) ? { woke: o.woke.list.filter(k => MORNING[1].opts.some(x => x[0] === k)) } : {};
-    ask(MORNING, a => { const signs = o.woke?.list?.includes('gasp') ? ['gasp'] : []; save(o => { o.days = [...(o.days || []).filter(d => d.on !== day()), { on: day(), ...a, signs }].slice(-60); delete o.woke; }); open(false); notes(false, REPLY[a.feel]); speak(REPLY[a.feel]); }, pre);
+    ask(MORNING, a => { const signs = o.woke?.list?.includes('gasp') ? ['gasp'] : []; save(o => { o.days = [...(o.days || []).filter(d => d.on !== day()), { on: day(), ...a, signs }].slice(-60); delete o.woke; }); open(false); notes(false, REPLY[a.feel]); body.react(+a.feel > 1 ? 'care' : 'praise'); speak(REPLY[a.feel]); }, pre);
   }
   /* ---- what she notices ---- */
   const has = (d, k, v) => (d[k] || []).includes(v), LABEL = Object.fromEntries([...TALK, ...MORNING].filter(q => q.many).flatMap(q => q.opts));

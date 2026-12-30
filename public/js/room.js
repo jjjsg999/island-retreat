@@ -12,7 +12,7 @@ const OWN = { terrace: { sun: 0xfff0d4, sun2: 0xdfe9ff, stir: 1.7, shine: .05, d
 const LIES = { at: [.07, .082, .05], turn: -.25, high: .066 };
 export function makeRoom(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.toneMapping = T.AgXToneMapping; gl.toneMappingExposure = 1.42; gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap; gl.autoClear = false; gl.setClearColor(0x1c130d); const mat = [new T.Plane(new T.Vector3(0, 1, 0), -.0078)]; // a body that presses into the mat is cut off at its surface
-  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, zoom = 1, want = [0, 0, 1], lit = null;
+  const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, eye = new T.Vector3(), zoom = 1, want = [0, 0, 1], lit = null;
   const pic = u => pics[u] ||= loader.loadAsync(u).then(t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   // the garden, stirred by a light wind, with the room's picture over it
   const u = { garden: { value: null }, room: { value: null }, time: { value: 0 }, view: { value: new T.Vector4() }, scale: { value: new T.Vector2(1, 1) }, fade: { value: 0 }, dim: { value: 0 }, night: { value: 0 }, eve: { value: null }, own: { value: 0 }, lamp: { value: new T.Vector2() } };
@@ -74,6 +74,8 @@ export function makeRoom(canvas) {
     gl, scene: sc, cam, uniforms: u, bodies,
     async season(s) { season = s; await Promise.all([dress(s, wantKind()), lit = light(s)]); }, ahead(n) { load(n).catch(() => {}); }, trainer(n) { trainer.want = n; return trainer(n); }, get who() { return who; },
     // where the trainer stands on the screen: sideways and up-and-down shares of half the screen, and how close
+    // where the person who watches is, seen from the trainer
+    viewer() { return who ? eye.copy(cam.position).sub(who.group.position).divideScalar(who.group.scale.x) : null; },
     look(x, y, z = 1) { want = [x, y, z]; }, snap() { [shiftX, shiftY, zoom] = want; frame(); }, dim(v) { u.dim.value = v; }, night(v, now) { night = v; if (OWN[season]) lightTo(v, now); else { aim = v; if (now) evening(dusk = v); } },
     draw(dt, time) {
       u.time.value = time; u.fade.value = Math.min(1, u.fade.value + (kind ? dt * .9 : 0)); const k = 1 - Math.exp(-dt * 2.6), d = [want[0] - shiftX, want[1] - shiftY, want[2] - zoom]; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > .0005) { shiftX += d[0] * k; shiftY += d[1] * k; zoom += d[2] * k; frame(); }

@@ -23,4 +23,6 @@ node tests/seated.cjs out.jpg 960 540 1 0,-.92,1.86 3 sit,sitTiltL,sitSideL
 
 `cuff.py` holds the middle of her arms at some heights, for `split.py`. The numbers in `body.py` (`HER`) and the outlines of the eyes in `make.py` (`EY`) were measured on this one figure. Her head was tilted by 16.5 degrees in the file. The app holds it upright (`roll`), and `own` in a shape says how much of that tilt she keeps.
 
+`../alive.py` comes last, for both figures (after `../standing/make.py` too): `python …/alive.py folder …/public/people`, with the finished `sayo.body`, `sayo-stand.body` and `sayo-head_color.webp` in the folder. It moves none of her points. It mends fine gaps round her eyes, gives her eyelids that close along the true edges of her eyes, adds the shapes smile, cheek, browL, browR and tender, and takes her own eyes apart into three small pictures (the lids with their shade and shine, the white, the iris), so that `body.js` can turn them. At rest she looks as she was supplied. `node tests/face.cjs` shows any expression close up.
+
 `speak.py` gives both of her figures a mouth that can speak (`../mouth.py`): the lips are parted exactly along the line where they meet, so her face at rest is the same as before. Behind them are the inside of the lips, teeth and a tongue. `node tests/talk.cjs` shows the shapes close up.
