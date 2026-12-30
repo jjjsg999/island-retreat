@@ -2,10 +2,12 @@
 // The room is one still picture for wide screens and one for tall ones, painted from the very spot where the camera stands. The garden is a second picture, further away. The trainer is live.
 import * as T from 'three';
 import { loadBody } from './body.js';
-import { figure, STAND } from './figure.js';
-import { props } from './props.js';
+import { figure, lying, STAND } from './figure.js';
+import { props, bed } from './props.js';
 import { P } from './poses.js';
 const VIEWS = { wide: { z: 7, tx: Math.tan(19.5 * Math.PI / 180) * 2.2, ty: Math.tan(19.5 * Math.PI / 180) }, tall: { z: 8.4, tx: Math.tan(10.75 * Math.PI / 180), ty: Math.tan(10.75 * Math.PI / 180) * 21 / 9 } }, EYE = 1.15, MAT = 2.9;
+// Where the guide lies who is on her front: on a futon, a little turned, so that her face looks at you.
+const LIES = { at: [.07, .082, .05], turn: -.25, high: .066 };
 export function makeRoom(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.toneMapping = T.AgXToneMapping; gl.toneMappingExposure = 1.42; gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap; gl.autoClear = false; gl.setClearColor(0x1c130d); const mat = [new T.Plane(new T.Vector3(0, 1, 0), -.0078)]; // a body that presses into the mat is cut off at its surface
   const back = new T.Scene(), sc = new T.Scene(), cam = new T.PerspectiveCamera(), loader = new T.TextureLoader(), pics = {}, bodies = {}; let season = 'summer', kind = '', who = null, W = 1, H = 1, shiftX = 0, shiftY = 0, zoom = 1, want = [0, 0, 1], lit = null;
@@ -52,7 +54,7 @@ export function makeRoom(canvas) {
   function size() { W = innerWidth; H = innerHeight; const small = Math.min(W, H) < 600, r = Math.min(devicePixelRatio || 1, small ? 2 : 1.75, 3000 / Math.max(W, H)); gl.setPixelRatio(Math.max(1, r)); gl.setSize(W, H, false); const d = gl.getDrawingBufferSize(new T.Vector2()); fu.px.value.copy(d); rt.setSize(Math.round(d.x / 3), Math.round(d.y / 3)); if (wantKind() !== kind) dress(season, wantKind()); else frame(); }
   addEventListener('resize', size);
   // Once loaded, a trainer is kept. If the connection drops halfway, the next request tries again.
-  const load = name => bodies[name] ||= loadBody(name).then(async b => { b.fig = figure(b); if (b.seat) b.fig.set({ ...STAND, ...P.sit }); else b.fig.learn(P.four); b.group.position.set(0, .007, MAT); await lit; try { await gl.compileAsync(b.group, cam, sc); } catch { /* then it is made ready at the first drawing */ } b.group.visible = false; sc.add(b.group); return b; }).catch(e => { delete bodies[name]; throw e; });
+  const load = name => bodies[name] ||= loadBody(name).then(async b => { b.fig = b.seat?.lies ? lying(b) : figure(b); if (b.seat?.lies) b.fig.set(STAND); else if (b.seat) b.fig.set({ ...STAND, ...P.sit }); else b.fig.learn(P.four); b.group.position.set(0, .007, MAT); if (b.seat?.lies) { const inner = new T.Group(); inner.add(...b.group.children); inner.position.set(...LIES.at); inner.rotation.y = LIES.turn; b.group.add(inner, bed(LIES)); } await lit; try { await gl.compileAsync(b.group, cam, sc); } catch { /* then it is made ready at the first drawing */ } b.group.visible = false; sc.add(b.group); return b; }).catch(e => { delete bodies[name]; throw e; });
   async function trainer(name) { const b = await load(name); if (trainer.want !== name) return b; if (who && who !== b) who.group.visible = false; who = b; b.group.visible = true; b.group.add(things.all); return b; }
   size();
   return {
@@ -65,9 +67,9 @@ export function makeRoom(canvas) {
       if (Math.abs(night - dusk) > .002) evening(dusk += (night - dusk) * (1 - Math.exp(-dt * 1.4))); if (dusk > .001) { cam.updateMatrixWorld(); findLamp(); }
       gl.setRenderTarget(null); gl.clear(); if (!kind) return; gl.render(back, noCam); gl.clearDepth();
       if (who) {
-        things.set(who.fig.info); const J = who.fig.info.P, k = kind === 'tall' ? .94 : 1; who.group.scale.setScalar(k); /* a touch smaller on a phone, so that wide arms fit */ ['L', 'R'].forEach((s, i) => { const a = J['foot.' + s], t = J['toes.' + s], m = feet[i], h = Math.max(0, Math.min(a.y, t.y) - .06); m.position.set((a.x + t.x) / 2 * k, .0095, (a.z + t.z) / 2 * k + MAT); m.rotation.z = Math.atan2(t.x - a.x, t.z - a.z); m.scale.set(.20 + h * .6, .36 + h * .6, 1); m.material.opacity = Math.max(0, 1 - h * 5) * .9; if (who.seat) { m.position.set(0, .0095, MAT + (i ? -.16 : .15) * k); m.rotation.z = 0; m.scale.set(.62, .66, 1); m.material.opacity = .8; } });
+        things.set(who.fig.info); const J = who.fig.info.P, k = kind === 'tall' ? .94 : 1; who.group.scale.setScalar(k); /* a touch smaller on a phone, so that wide arms fit */ shine.visible = !who.seat?.lies; if (who.seat?.lies) feet.forEach(m => m.material.opacity = 0); else ['L', 'R'].forEach((s, i) => { const a = J['foot.' + s], t = J['toes.' + s], m = feet[i], h = Math.max(0, Math.min(a.y, t.y) - .06); m.position.set((a.x + t.x) / 2 * k, .0095, (a.z + t.z) / 2 * k + MAT); m.rotation.z = Math.atan2(t.x - a.x, t.z - a.z); m.scale.set(.20 + h * .6, .36 + h * .6, 1); m.material.opacity = Math.max(0, 1 - h * 5) * .9; if (who.seat) { m.position.set(0, .0095, MAT + (i ? -.16 : .15) * k); m.rotation.z = 0; m.scale.set(.62, .66, 1); m.material.opacity = .8; } });
         // first the trainer upside down, for the floor
-        const hide = [ground, shine, ...feet]; hide.forEach(o => o.visible = false); who.group.scale.y = -k; who.group.position.y = -.007; gl.clippingPlanes = []; gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.shadowMap.autoUpdate = false; gl.render(sc, cam); gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null); gl.setClearColor(0x1c130d, 1); who.group.scale.y = k; who.group.position.y = .007; hide.forEach(o => o.visible = true); gl.clippingPlanes = who.fig.info.o.low ? mat : [];
+        const hide = [ground, shine, ...feet]; hide.forEach(o => o.visible = false); who.group.scale.y = -k; who.group.position.y = -.007; gl.clippingPlanes = []; gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.shadowMap.autoUpdate = false; gl.render(sc, cam); gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null); gl.setClearColor(0x1c130d, 1); who.group.scale.y = k; who.group.position.y = .007; hide.forEach(o => o.visible = o !== shine || !who.seat?.lies); gl.clippingPlanes = who.fig.info.o.low ? mat : [];
       }
       gl.render(sc, cam);
     }

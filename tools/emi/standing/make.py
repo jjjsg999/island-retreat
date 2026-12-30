@@ -52,9 +52,11 @@ n=len(sh['P']); zz=lambda c,k,m: c[k] if k in c else np.zeros((m,sh[k].shape[1])
 # ---- the picture of the cloth: her own cloth, unfolded ----
 from cloth import picture; CC,CR,CN=picture(cl,n,n+len(vm),X,NT,th,s1,f,ln,cu,rg,log,(B,T,armw_)); 
 for k in ('color','normal','rough'): pass
+# ---- her mouth, as on the seated figure ----
+sys.path.insert(0,HERE); from seated.speak import speak; parts['head'],parts['mouth']=speak(parts['head'],J,{n:i for i,n in enumerate(KEEP)},cv2.imread(mh.HERE+'out/sayo-head_color.webp')[...,::-1]/255.)
 # ---- how she stands ----
 FIRST=dict(top=.0944,back=-.0892,front=.0540,side=.0501); H_=J['head'][1]+.16; Pq=(parts['head']['P'][parts['head']['W'][:,IX['head']]>.99]-J['head'])/H_; up=Pq[Pq[:,1]>.03]; new=dict(top=np.percentile(Pq[:,1],99.7),back=up[:,2].min(),front=up[(abs(up[:,0])<.03)&(up[:,1]>.055)][:,2].max(),side=np.abs(up[up[:,1]>.045][:,0]).max()); sz=(new['front']-new['back'])/(FIRST['front']-FIRST['back']); FIT=[round(float(v),4) for v in (new['side']/FIRST['side']*.97,new['top']/FIRST['top']*.965,sz,0,0,new['back']-FIRST['back']*sz)]
 if not legs_:
     for p in parts.values(): p.pop('legs',None)
-write(OUT+'.body',{k:parts[k] for k in ('body','head','cloth')},J,PAR,skull=FIT,armsAt=ADIR,legsAt=LDIR,tilt=[3,7],soft=1,roll=12.,pictures=dict(head='sayo'))
+write(OUT+'.body',{k:parts[k] for k in ('body','head','cloth','mouth')},J,PAR,skull=FIT,armsAt=ADIR,legsAt=LDIR,tilt=[3,7],soft=1,roll=16.5,pictures=dict(head='sayo'))
 sk=lambda R,K: np.stack([K,R,R],-1); save(OUT+'-body_color.webp',BC,88,2048); save(OUT+'-body_rough.webp',sk(BR,sport.SKIN),86,1024); save(OUT+'-body_normal.webp',BN,86,1024); save(OUT+'-cloth_color.webp',CC,90); save(OUT+'-cloth_rough.webp',sk(CR,CR*0),86,1024); save(OUT+'-cloth_normal.webp',CN,90); log('done')

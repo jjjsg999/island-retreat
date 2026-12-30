@@ -3,8 +3,8 @@
 import json, os, subprocess, sys
 import soundfile as sf
 wav, pub, lines = sys.argv[1:4]; L = json.load(open(lines)); out = {}
-for who in ('woman', 'man', 'sayo'):
-    d = f'{pub}/sound/{who}'; os.makedirs(d, exist_ok=True); keep = {f'{s}.mp3' for s, _ in L[who]}; out[who] = {}
+for who in ('woman', 'man', 'sayo', 'nagi'):
+    d = f'{pub}/sound/{who}'; os.makedirs(d, exist_ok=True); keep = {f'{s}.mp3' for s, _ in L[who]} | {'lips.json'}; out[who] = {}
     for f in os.listdir(d):
         if f not in keep: os.remove(f'{d}/{f}')
     for s, _ in L[who]:

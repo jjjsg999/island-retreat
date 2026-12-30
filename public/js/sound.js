@@ -1,11 +1,14 @@
 // sound.js: the voice, the music and the garden, each with its own level. The music steps back while the trainer speaks.
 import { slug } from './sessions.js';
 import { LENGTHS } from './lengths.js';
+import { track, shapeAt } from './lips.js';
 const read = (k, d) => { try { const v = localStorage.getItem('ir.' + k); return v === null ? d : +v; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem('ir.' + k, v); } catch { /* private window */ } };
 export const LEVELS = { voice: read('voice', 1), music: read('music', .7), garden: read('garden', .6) };
 // Emi and Naomi speak with Hana's voice, and Sayo has one voice, sitting or standing.
 const VOICE = { emi: 'woman', naomi: 'woman', 'sayo-stand': 'sayo' }, spoken = who => VOICE[who] || who;
-const MUSIC = 128, GARDEN = 47, WATER = 64; let dark = 0, tune = 1, water = null, ac = null, bus = {}, clips = {}, now = null, loops = {}, duck = null, ready = null;
+// Whose mouth moves with the words.
+const SPEAKS = ['sayo', 'nagi'];
+const MUSIC = 128, GARDEN = 47, WATER = 64; let dark = 0, tune = 1, water = null, ac = null, bus = {}, clips = {}, now = null, loops = {}, duck = null, ready = null, lips = {}, talk = null;
 const load = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n)));
 export const sound = {
   // Must be called from a tap or a key press: browsers keep a page silent until then.
@@ -21,10 +24,13 @@ export const sound = {
   rest() { if (!ac) return; for (const n of ['music', 'garden', 'night']) bus[n].gain.setTargetAtTime(0, ac.currentTime, .5); this.hush(); setTimeout(() => { if (document.body.dataset.page === 'night') ac.suspend(); }, 2200); },
   // The recording is played again just as it ends. Its last notes already ring on at its start, so no join is heard.
   loop(k, b, len) { let at = ac.currentTime + .1; const next = () => { const s = ac.createBufferSource(), g = ac.createGain(), pad = Math.max(0, b.duration - len) / 2; s.buffer = b; s.connect(g).connect(bus[k]); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + .03); g.gain.setValueAtTime(1, at + len); g.gain.linearRampToValueAtTime(0, at + len + .03); s.start(at, pad); s.stop(at + len + .05); at += len; loops[k] = setTimeout(next, Math.max(500, (at - ac.currentTime - 8) * 1000)); }; next(); },
-  async voices(who, lines) { if (!ac) return; await Promise.all(lines.map(l => { const n = slug(l), k = spoken(who) + '/' + n; return clips[k] ? 0 : load(`sound/${k}.mp3`).then(b => clips[k] = b).catch(() => {}); })); },
+  async voices(who, lines) { if (!ac) return; const v = spoken(who); if (SPEAKS.includes(v)) lips[v] ||= fetch(`sound/${v}/lips.json`).then(r => r.json()).then(l => lips[v] = l).catch(() => { delete lips[v]; }); await Promise.all(lines.map(l => { const n = slug(l), k = spoken(who) + '/' + n; return clips[k] ? 0 : load(`sound/${k}.mp3`).then(b => clips[k] = b).catch(() => {}); })); },
   length: (who, line) => clips[spoken(who) + '/' + slug(line)]?.duration || LENGTHS[spoken(who)]?.[slug(line)] || line.split(' ').length * .42 + .6,
-  say(who, line) { this.hush(); const b = clips[spoken(who) + '/' + slug(line)]; if (!b || !ac) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(bus.voice); s.start(); now = s; const t = ac.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.42, t, .18); duck.gain.setTargetAtTime(1, t + b.duration + .1, .7); },
+  say(who, line) { this.hush(); const b = clips[spoken(who) + '/' + slug(line)]; if (!b || !ac) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(bus.voice); s.start(); now = s; const t = ac.currentTime, code = lips[spoken(who)]?.[slug(line)]; talk = code ? { at: t + (b.duration - (LENGTHS[spoken(who)]?.[slug(line)] || b.duration) > .03 ? .046 : 0), track: track(code) } : null; // some browsers leave the short silence in that the sound file begins with
+    duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.42, t, .18); duck.gain.setTargetAtTime(1, t + b.duration + .1, .7); },
+  // The shape of the speaker's mouth just now: open, wide and round, or nothing while nobody speaks. The ear hears a little later than the program plays.
+  mouth: () => talk && ac ? shapeAt(talk.track, ac.currentTime - talk.at - (ac.outputLatency || ac.baseLatency || 0) + .02) : null,
   bell() { if (!ac || !clips.bell) return; const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .8; s.buffer = clips.bell; s.connect(g).connect(bus.voice); s.start(); },
-  hush() { if (now) { try { now.stop(); } catch { /* it had ended */ } now = null; duck.gain.cancelScheduledValues(ac.currentTime); duck.gain.setTargetAtTime(1, ac.currentTime, .3); } },
+  hush() { if (now) { try { now.stop(); } catch { /* it had ended */ } now = null; talk = null; duck.gain.cancelScheduledValues(ac.currentTime); duck.gain.setTargetAtTime(1, ac.currentTime, .3); } },
   pause(on) { if (ac) on ? ac.suspend() : ac.resume(); }
 };

@@ -21,4 +21,6 @@ cp $WORK/emi/out/sayo* …/public/people/ && node …/tools/people/stamp.mjs
 node tests/seated.cjs out.jpg 960 540 1 0,-.92,1.86 3 sit,sitTiltL,sitSideL
 ```
 
-`cuff.py` holds the middle of her arms at some heights, for `split.py`. The numbers in `body.py` (`HER`) and the outlines of the eyes in `make.py` (`EY`) were measured on this one figure. She keeps her own gentle tilt of the head in shapes with `own: 1`.
+`cuff.py` holds the middle of her arms at some heights, for `split.py`. The numbers in `body.py` (`HER`) and the outlines of the eyes in `make.py` (`EY`) were measured on this one figure. Her head was tilted by 16.5 degrees in the file. The app holds it upright (`roll`), and `own` in a shape says how much of that tilt she keeps.
+
+`speak.py` gives both of her figures a mouth that can speak (`../mouth.py`): the lips are parted exactly along the line where they meet, so her face at rest is the same as before. Behind them are the inside of the lips, teeth and a tongue. `node tests/talk.cjs` shows the shapes close up.

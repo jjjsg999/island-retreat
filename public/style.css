@@ -51,3 +51,6 @@ dialog { border: 0; border-radius: .4em; padding: 1.7em 1.8em 1.6em; width: min(
 @media (min-aspect-ratio: 1/1) { #soon { display: none; } }
 /* on the mat the lower half of the picture belongs to the trainer */
 @media (min-aspect-ratio: 1/1) { [data-view=mat] #words { top: 4.6em; transform: none; max-width: min(38vw, 21em); } [data-view=mat] #ring { top: 27%; right: calc(1.6em + var(--safe-r)); font-size: .8em; } }
+/* growing dark while the eyes are closed; a touch brings the picture back for a moment */
+.dusk #shade { opacity: 1; background: #000; transition: opacity 44s ease-in; } .dusk #words { background: none; color: #6b452a; transition: color 12s; } .dusk #top { opacity: .22; transition: opacity 12s; } .dusk #ring { opacity: 0; } .dusk.peek #shade { opacity: .25; transition: opacity 1.2s; } .dusk.peek #words { color: #d9a46c; transition: color .6s; } .dusk.peek #top { opacity: 1; transition: opacity .6s; } .dusk.peek.idle #hold { opacity: 1; }
+#lens { display: flex; gap: .4em; margin: .2em 0 .5em; } #lens button { flex: 1; margin: 0; min-height: 2.5em; padding: .35em .8em; } #lens button[aria-pressed=true] { background: #e6c08d; color: #2a1a10; }

@@ -7,6 +7,8 @@ Sister to Island Resort.
 |---|---|
 | `public/js/sessions.js` | What the trainer does and says, step by step. Start here to change a session |
 | `public/js/courses.js` | The desk courses (neck, tension headache, lower back, shoulder), with the source of every exercise |
+| `public/js/lying.js` | What Nagi leads: four routines for lying down, during which the picture grows dark |
+| `public/js/lips.js` | The shape of a speaking mouth at every moment of a sentence |
 | `public/js/sleep.js` | The sleep pages: what Sayo says and does, the lessons, the questions, what she notices, and the scripts of the night recordings, each with its source |
 | `public/js/sleepui.js` | How the sleep pages work: her menu, the questions, the notes and the dark page |
 | `public/js/poses.js` | The body shapes, as plain numbers |
@@ -22,7 +24,7 @@ The trainer works as a mirror: "your right" is the right-hand side of the screen
 
 ## The sleep pages
 
-Sayo guides them. She has two figures, one that sits and one that stands, each with moves of its own, and a switch on her page changes between them. They are for a person who wakes in the night and cannot get back to sleep.
+Sayo guides them. She has two figures, one that sits and one that stands, each with moves of its own, and a switch on her page changes between them. A third guide, Nagi, lies on her front and leads what is done lying down: tensing and letting go, stretches in bed, a guided rest, and a silent meditation with one word. Their mouths move with the words. They are for a person who wakes in the night and cannot get back to sleep.
 
 - **I'm awake now**: a black page with a few ember-coloured words, which go away by themselves. It shows no time and counts nothing. The recordings in `public/sound/night` go on playing when a phone is locked. After two tries, or for somebody who is wide awake, it offers to leave the bed: a very dim room, slow and open-ended, until "I feel sleepy" is pressed.
 - Sitting: **Wind down** and **By day**. Standing: **Evening break**, the three-minute breaks of an evening study, and **Slow moves**, easy flowing moves in the manner of tai chi. Both sets mix movement, breathing and advice.
@@ -36,15 +38,15 @@ Everything in `public/people`, `public/room` and `public/sound` comes from the s
 
 - `tools/emi`: the three trainers, Hana, Emi and Ren, built in code from a public domain body. See `tools/emi/README.md`. `tools/people` holds the earlier way, from a library of ready-made people, and `stamp.mjs`, which must run after any change in `public/people`, or browsers mix old files with new ones.
 - `tools/room`: the room and garden are built in code and rendered with Blender, once for wide screens and once for tall ones, in summer and in autumn. `pack.py` turns the renders into web pictures.
-- `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), and the music, stream and bell (`music.py`).
+- `tools/sound`: the voices (`voice.py`), the list of sentences (`lines.mjs`), a check that a speech recogniser hears every one correctly (`hear.py`), the small sound files and their lengths (`pack.py`), which sound is spoken when, for the mouths (`lips.py`), who speaks how (`voices.py`), and the music, stream and bell (`music.py`).
 
-After changing the words in `sessions.js`, `courses.js` or `sleep.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, then `pack.py`. For the night recordings also `scripts.mjs`, then `night.py`. Each sound file is named after its sentence.
+After changing the words in `sessions.js`, `courses.js`, `sleep.js` or `lying.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, `pack.py`, then `lips.py` for the voices whose mouths move (sayo, nagi). For the night recordings also `scripts.mjs`, then `night.py`. Each sound file is named after its sentence.
 
-`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, and `node tests/sleep.cjs` does the same for the sleep pages. `node tests/strip.cjs out.jpg tree woman 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
+`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, `node tests/sleep.cjs` does the same for the sleep pages, and `node tests/lying.cjs` for what Nagi leads. `node tests/clip.cjs` makes a short film of somebody speaking. `node tests/strip.cjs out.jpg tree woman 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
 
 ## Credits and licences
 
-- Sayo was made from a figure supplied by the owner, made with [Modddif](https://modddif.com/) on its free plan. Work made there is shared under a Creative Commons licence that also allows commercial use ([Modddif's words](https://docs.modddif.com/account/subscription/), read on 30 December 2026; the page does not say which of the Creative Commons licences it is). We changed the figure. The credit is in the app, under Sound. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
+- Sayo and Nagi were made from figures supplied by the owner, made with [Modddif](https://modddif.com/) on its free plan. Work made there is shared under a Creative Commons licence that also allows commercial use ([Modddif's words](https://docs.modddif.com/account/subscription/), read on 30 December 2026; the page does not say which of the Creative Commons licences it is). We changed the figure. The credit is in the app, under Sound. See `tools/emi/seated/README.md`, and `tools/emi/standing/README.md` for the figure that stands
 - Naomi was made from a figure supplied by the owner, also made on Modddif's free plan. The same licence and the same credit hold for her. We changed the figure. See `tools/emi/guest/README.md`
 - Trainers: Hana, Emi and Ren were made for this app, from a public domain (CC0) MakeHuman body. See `tools/emi/README.md`. `tools/people` works with the Microsoft Rocketbox avatar library, copyright 2020 Microsoft (MIT, see `tools/people/LICENSE.txt`); none of it is in the app now
 - Instruments: VSCO 2 Community Edition by Versilian Studios (CC0). Voices: Kokoro 82M (Apache 2.0)

@@ -2,6 +2,7 @@
 // Steps are as in sessions.js and courses.js. Every part names where it comes from. The same sources, with notes, are in the owner's sheet "Island Retreat exercise sources". Change both together.
 // She guides and encourages. She never gives a score and never says what illness somebody has.
 import { P, mirror, roll } from './poses.js';
+import { LIE } from './lying.js';
 const M = n => mirror(P[n]), IN = 4.2, OUT = 5.6;
 const inn = (say, x = {}) => ({ b: 'in', t: IN, d: IN, say, p: P.handsIn, ...x }), out = (say, x = {}) => ({ b: 'out', t: OUT, d: OUT, say, p: P.handsOut, ...x }), say = (text, p = P.sit, x = {}) => ({ p, t: 2.2, say: text, pause: .9, ...x });
 const breaths = (list, x = {}) => list.flatMap(([a, b]) => [inn(a, x), out(b, x)]);
@@ -30,9 +31,17 @@ export const SRC2 = {
   break: ['Evening activity study, 2024', 'Three-minute breaks before bed', 'https://doi.org/10.1136/bmjsem-2023-001774'],
   taichi: ['Tai chi trial in Hong Kong, 2025', 'Tai chi for long-term insomnia', 'https://www.bmj.com/content/391/bmj-2025-084320'],
   picture: ['Imagery study, 2002', 'Picturing a scene at bedtime', 'https://manuscript.isc.ac/Inventory/10/569473.htm'],
-  shuffle: ['Radio New Zealand', 'What is known about cognitive shuffling', 'https://www.rnz.co.nz/life/wellbeing/cognitive-shuffling-a-mental-trick-to-help-you-quiet-racing-thoughts-and-fall-asleep']
+  shuffle: ['Radio New Zealand', 'What is known about cognitive shuffling', 'https://www.rnz.co.nz/life/wellbeing/cognitive-shuffling-a-mental-trick-to-help-you-quiet-racing-thoughts-and-fall-asleep'],
+  pmr3: ['Review of 31 trials, 2026', 'Progressive muscle relaxation and sleep', 'https://www.sciencedirect.com/science/article/pii/S0022399926000474'],
+  hss: ['Hospital for Special Surgery, New York', 'Stretches before bed', 'https://www.hss.edu/health-library/move-better/stretches-before-bed'],
+  nidra: ['Review of yoga nidra, 2025', 'Yoga nidra and sleep', 'https://journals.sagepub.com/doi/10.1177/27683605251390728'],
+  nidra2: ['Yoga nidra trial, 2021', 'Yoga nidra and long-term insomnia', 'https://nmji.in/yoga-nidra-practice-shows-improvement-in-sleep-in-patients-with-chronic-insomnia-a-randomized-controlled-trial/'],
+  dalio: ['CNBC, 2021', 'How Ray Dalio meditates', 'https://www.cnbc.com/2021/12/18/billionaire-ray-dalio-how-transcendental-meditation-helps-me-succeed.html'],
+  dalio2: ['Ray Dalio, Principles', 'On meditation', 'https://www.principles.com/principles/e25fd729-9772-48e0-8768-973bf3207ded/'],
+  medit: ['Review of 18 trials, 2019', 'Mindfulness meditation and sleep', 'https://pubmed.ncbi.nlm.nih.gov/30575050/']
 };
 export const SLEEP = {
+  ...LIE, // Nagi's four, for lying down
   /* ---- before bed ---- */
   wind: {
     name: 'Wind down for tonight', short: 'Wind down', good: 'Calm the evening before bed.', needs: 'A pen, some paper, and a cushion or a chair.', evening: 1, end: 'Go to bed when you feel sleepy. Sleep well.',
@@ -216,5 +225,5 @@ export const NIGHT = {
 };
 const spoken = o => o.flatMap(b => b.steps.map(s => s.say)).filter(Boolean);
 // Every sentence that needs a small sound file of its own, and every sentence of the night recordings.
-export const LINES2 = [...new Set([...Object.values(SLEEP).flatMap(s => spoken(s.blocks)), ...spoken(LESSONS), ...[...TALK, ...MORNING].map(q => q.say), ...Object.values(REPLY), ...Object.values(NOTICE).flatMap(n => [n.text, n.tip]), ...Object.values(DOCTOR), ...Object.values(WORDS)])];
+export const LINES2 = [...new Set([...Object.values(SLEEP).filter(s => !s.lie).flatMap(s => spoken(s.blocks)), ...spoken(LESSONS), ...[...TALK, ...MORNING].map(q => q.say), ...Object.values(REPLY), ...Object.values(NOTICE).flatMap(n => [n.text, n.tip]), ...Object.values(DOCTOR), ...Object.values(WORDS)])];
 export const NIGHTLINES = [...new Set(Object.values(NIGHT).flatMap(n => [...n.lines.map(l => l[0]), ...(n.list || []), ...(n.end ? [n.end] : [])]))];

@@ -32,13 +32,13 @@ const mat = {
   hipsHeld: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3 }, backBend: { face: 48, ...both([.052, .030, -.070], [0, 0, 1], [-.45, -.88, 0], [1, .1, -.8]), Lfr: 3, Rfr: 3, pp: -7, cp: -27, hp: -9, pz: .030 }
 };
 // ---- the seated mentor: she sits on her heels and faces the room. Her hands rest on her thighs unless a shape says otherwise ----
-const lap = (z = .146, x = .052, y = .008) => ({ ...reach('L', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]), ...reach('R', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]) }), sit = { low: 1, own: 1, curl: 10, ...lap() }, still = { ...sit, own: 0 };
+const lap = (z = .146, x = .052, y = .008) => ({ ...reach('L', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]), ...reach('R', 3, [x, y, z], [0, -1, .16], [-.22, -.16, 1], [1, .05, -.55]) }), sit = { low: 1, own: .15, curl: 10, ...lap() }, still = { ...sit, own: 0 };
 const up = { Lto: 0, Rto: 0 }, meets = { ...up, Lup: 38, Rup: 38, Lfwd: 50, Rfwd: 50, Lbend: 105, Rbend: 105, meet: 1, mx: .0125, my: -.112, mz: .135, point: 78 };
 // a hand on the floor beside her, and one on the chest or the belly
 const beside = s => reach(s, 2, [.215, .014, -.045], [0, -1, 0], [.55, 0, .85], [1, .1, -.8]), chest = s => reach(s, 0, [.012, -.120, .088], [0, .10, -1], [-1, .12, .10], [.9, -.5, .2]), belly = s => reach(s, 0, [.010, -.285, .102], [0, .05, -1], [-1, -.05, .06], [1, -.35, -.2]);
 const seat = {
   sit, still, sitIn: { ...sit, cp: -4, hp: -2, shr: 3 }, sitOut: { ...sit, cp: 3, hp: 5 },
-  handsIn: { ...still, own: .5, ...chest('R'), ...belly('L'), cp: -3, hp: 0, shr: 2, curl: 8 }, handsOut: { ...still, own: .5, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
+  handsIn: { ...still, own: .1, ...chest('R'), ...belly('L'), cp: -3, hp: 0, shr: 2, curl: 8 }, handsOut: { ...still, own: .1, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
   sitTiltL: { ...still, hside: 27, hyaw: 2 }, sitTurnL: { ...still, hyaw: 46, hp: 1 }, sitNape: { ...still, hp: 27, cp: 5 },
   shrug: { ...still, shr: 20, hp: 3, curl: 64 }, drop: { ...still, shr: -3, hp: 4, cp: 2 }, fists: { ...still, curl: 78 },
   sitSideL: { ...still, ...beside('L'), Rto: 0, Rup: 172, Rfwd: 4, Rbend: 30, Rpalm: 30, cside: 23, hside: 7, cp: -1 },
@@ -48,11 +48,13 @@ const seat = {
   sitPalms: { ...still, ...meets }, sitBow: { ...still, ...meets, cp: 16, hp: 13 }
 };
 // ---- the same mentor on her feet. Bare feet, soft knees, small and slow ----
-const rise = { own: .7 }, turned = { own: 0, face: 34 }, apart = { own: 0, Lx: .125, Rx: -.125, Lout: 14, Rout: 14 }, steady = { Lup: 24, Rup: 24, Lfwd: 6, Rfwd: 6, Lbend: 14, Rbend: 14 };
+const rise = { own: 0 }, turned = { own: 0, face: 34 }, apart = { own: 0, Lx: .125, Rx: -.125, Lout: 14, Rout: 14 }, steady = { Lup: 24, Rup: 24, Lfwd: 6, Rfwd: 6, Lbend: 14, Rbend: 14 };
 const onFeet = {
+  // for the guide who lies on her front: awake, with her eyes closed, and a nod
+  lies: { own: 1 }, liesShut: { own: 1, shut: 1 }, liesNod: { own: 1, hp: 4 },
   rise, riseOut: { ...rise, hp: 4, cp: 1 }, riseIn: { ...rise, cp: -3, hp: -2, shr: 2 }, level: { own: 0 },
   // breathing, one hand on the chest and one on the belly
-  restIn: { own: .5, ...chest('R'), ...belly('L'), cp: -3, shr: 2, curl: 8 }, restOut: { own: .5, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
+  restIn: { own: 0, ...chest('R'), ...belly('L'), cp: -3, shr: 2, curl: 8 }, restOut: { own: 0, ...chest('R'), ...belly('L'), cp: 3, hp: 5, curl: 8 },
   // the arms float up to the height of the shoulders, and sink again while the knees give a little
   floatUp: { own: 0, Lup: 80, Rup: 80, Lfwd: 82, Rfwd: 82, Lbend: 20, Rbend: 20, Lpalm: -20, Rpalm: -20, curl: 16, cp: -2 }, sinkDown: { own: 0, py: -.040, pz: -.022, pp: 7, cp: 1, hp: 2, Lup: 34, Rup: 34, Lfwd: 72, Rfwd: 72, Lbend: 62, Rbend: 62, curl: 14 },
   // the weight goes from one foot to the other, and the hands go with it as if they held something light and round

@@ -37,6 +37,7 @@ export const STAND = {
 };
 // From one direction to another, some of the way along the shortest arc.
 const arc = (a, b, t) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), t));
+const CLOSED = [0, 0, 0];
 export function figure(b) {
   const { rest: J, bones, parent, seat } = b, level = b.roll && euler(0, 0, -b.roll), H = seat ? seat.tall : 1.0 * (J.head.y + .16), G = {}, P0 = {}, w = {}; // G: turns, P0: places, both in the body's own space
   const order = Object.keys(J), kids = n => order.filter(k => parent[k] === n);
@@ -69,7 +70,7 @@ export function figure(b) {
     // the hips come down until both legs reach
     if (o.low < .5 && !seat) for (let i = 0; i < 3; i++) for (const s of ['L', 'R']) { if (o[s + 'perch'] > .02 || o[s + 'y'] > .02) continue; const h = placeOf('upperleg01.' + s, qp, P0.pelvis), t = feet[s].at, R = (side[s].Lt + side[s].Ls) * .9965, dx = hypot(h.x - t.x, h.z - t.z); if (dx >= R) continue; const top = t.y + Math.sqrt(R * R - dx * dx); if (h.y > top) P0.pelvis.y -= h.y - top; }
     // back, neck and head
-    const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside); if (level) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
+    const cr = euler(o.cp - br * 2.6, o.cyaw + sway[2] * .6, o.cside), hr = euler(o.hp + br * 1.4 + (life.nod || 0), o.hyaw + (life.look || 0), o.hside + (life.tilt || 0)); if (level) hr.multiply(Q().slerp(level, 1 - o.own)); [['spine05', .13], ['spine04', .32], ['spine03', .56], ['spine02', .8], ['spine01', 1]].forEach(([n, k]) => put(n, qp.clone().multiply(Q().slerp(cr, k)))); const qc = G.spine01; [['neck01', .22], ['neck02', .45], ['neck03', .7], ['head', 1]].forEach(([n, k]) => put(n, qc.clone().multiply(Q().slerp(hr, k)).multiply(about(X, n === 'head' ? 3 * o.tuck : -21 * o.tuck))));
     // a mentor who sits on her heels keeps her legs as they are
     if (seat) { for (const n of order) if (/leg|foot|toes/.test(n)) put(n, qp); } else { for (const s of ['L', 'R']) leg(o, s, qp, feet, face, 0); for (const s of ['L', 'R']) if (o[s + 'perch'] > 0) leg(o, s, qp, feet, face, 1); }
     for (const s of ['L', 'R']) { put('eye.' + s, G.head.clone().multiply(euler(o.gy + (life.gaze?.[1] || 0), o.gx + (life.gaze?.[0] || 0), 0))); arm(o, s, qc, br, face); }
@@ -77,7 +78,7 @@ export function figure(b) {
     if (J.tail) { const c = V(0, 0, 1).applyQuaternion(qc).y, over = S(.25, .8, -c), dir = V(0, -(1 - c * c) - .5 * over, 0).addScaledVector(V(0, -1, -.1).applyQuaternion(qc), .12 + .5 * over).addScaledVector(V(-1, 0, 0).applyQuaternion(qc), .75 * over).addScaledVector(V(1, 0, 0).applyQuaternion(qc), max(0, c) * 1.3).normalize(), d0 = V(0, -1, -.06).normalize().applyQuaternion(G.head); if (b.high) { const l = dir.applyQuaternion(G.head.clone().invert()); l.z = min(l.z, -.06); l.normalize().applyQuaternion(G.head); } put('tail', Q().setFromUnitVectors(d0, dir).multiply(G.head)); }
     // hand the turns to the joints
     for (const n of order) { const p = parent[n]; if (p) bones[n].quaternion.copy(G[p]).invert().multiply(G[n]); else { bones[n].quaternion.copy(G[n]); bones[n].position.copy(P0[n]); } }
-    b.morph('breath', br); b.morph('blink', Math.max(life.blink || 0, o.shut));
+    b.morph('breath', br); b.morph('blink', Math.max(life.blink || 0, o.shut)); const m = life.mouth || CLOSED; b.morph('open', m[0]); b.morph('wide', m[1]); b.morph('round', m[2]);
   }
   function arm(o, s, qc, br, face) {
     const q = side[s], g = q.sg, on = o[s + 'to'], M = (x, y, z) => V(x * g, y, z).applyQuaternion(qc); let up = o[s + 'up'] + br * 1.2, fwd = o[s + 'fwd'], up2 = up, spot, el2, hq, flatten = 0;
@@ -127,6 +128,13 @@ export function figure(b) {
     const tw = twistOf(lo.clone().invert().multiply(fq), q.sh.clone().normalize()); put('lowerleg01.' + s, lo); put('lowerleg02.' + s, lo.clone().multiply(Q().slerp(tw, .4))); put('foot.' + s, fq); const toe = t.lift * (1 - k); put('toes.' + s, toe > 0 ? about(V().crossVectors(Y, t.fwd), -toe).multiply(fq) : fq.clone().multiply(about(V().crossVectors(Y, q.toe), -4 * k)));
   }
   const learn = p => { for (tipped = -10; tipped < 11; tipped += 1) { set({ ...STAND, ...p }); if (P0['wrist.L'].distanceTo(P0['upperarm01.L']) > (side.L.La + side.L.Lf) * .982) break; } };
-  return { set, info, learn };
+  // free: how much the head moves by itself. own: which way it likes to lean, in degrees
+  return { set, info, learn, free: b.roll ? 1 : .5, own: b.roll ? 2.5 : 0 };
+}
+// The guide who lies on her front stays as she is. She only breathes, blinks, speaks, moves her head by a few degrees together with the hand it rests on, and sways her feet.
+export function lying(b) {
+  const info = { H: b.seat.tall, lies: true, o: { ...STAND, low: 0 }, P: {} }, few = (v, m) => m * Math.tanh(v / m);
+  const set = (o, life = {}) => { const br = life.breath || 0, f = life.feet || [0, 0], m = life.mouth || CLOSED; b.bones.head.quaternion.copy(euler(few(o.hp * .4 + (life.nod || 0) * .6 - br * .7, 2.2), few(o.hyaw * .3 + (life.look || 0) * .4, 2.4), few(o.hside * .3 + (life.tilt || 0) * .4, 2.2))); b.bones.shin.quaternion.copy(euler(f[0], 0, f[1])); b.morph('breath', br); b.morph('blink', max(life.blink || 0, o.shut)); const say = [m[0] * .60, m[1] * .2, m[2] * .9, m[3] || 0]; ['open', 'wide', 'round', 'shut'].forEach((k, i) => b.morph(k, say[i])); /* she smiles already, and speaks softly: a small opening is enough */ };
+  return { set, info, learn() {}, free: 1, own: 0 };
 }
 export const blend = (a, b, t) => { const o = {}; for (const k in STAND) o[k] = lerp(a[k] ?? STAND[k], b[k] ?? STAND[k], t); return o; }, pose = p => ({ ...STAND, ...p });

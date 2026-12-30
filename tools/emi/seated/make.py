@@ -44,6 +44,8 @@ ch=J['spine01']+np.array([0,.02,.10]); be=J['spine04']+np.array([0,.02,.12])
 for p in parts.values(): p['breath']=p['N']*(.0060*np.exp(-(((p['P']-ch)/np.array([.13,.11,.12]))**2).sum(1))+.0085*np.exp(-(((p['P']-be)/np.array([.12,.09,.10]))**2).sum(1)))[:,None]
 # the same upper body is used for the standing figure (../standing)
 np.savez('h1.npz',FLOOR=FLOOR,kit=np.array([tone/base]),**{k:parts['head'][k] for k in ('P','N','U','W','I','blink','arms','breath')},J=np.array([J[k] for k in KEEP]),adir=np.array(ADIR))
+# ---- her mouth, parted exactly where her lips meet ----
+from seated.speak import speak; flat_=np.zeros((Z,Z,3),np.float32); flat_[hit]=u['col']; parts['head'],parts['mouth']=speak(parts['head'],J,IX,spread(flat_,hit))
 # ---- pictures ----
 hair_=np.zeros((Z,Z),np.float32); col=u['col'].copy(); lum=col.mean(1); warm=col[:,0]-col[:,2]; sk=S(.10,.17,warm)*S(.30,.42,lum); hr=S(.34,.26,lum)*S(.13,.08,warm)*(pos[:,1]>L(-.03)); clo=(warm<.12)&(lum>.40)&(pos[:,1]<L(.205))
 # deep shade painted into the armpits and the inner sleeves would show as stains when an arm lifts: there the cloth gets nearly its own even colour
@@ -55,5 +57,5 @@ ro[inside]=.12; sk[inside]=0; im=np.zeros((Z,Z,8),np.float32); nm_=u['nm']*(1-.7
 for p in parts.values(): p['P']=p['P']-[0,FLOOR,0]
 for k in J: J[k]=J[k]-[0,FLOOR,0]
 FIRST=dict(top=.0944,back=-.0892,front=.0540,side=.0501); H_=1.64; Pq=(parts['head']['P'][parts['head']['W'][:,IX['head']]>.99]-J['head'])/H_; up=Pq[Pq[:,1]>.03]; new=dict(top=np.percentile(Pq[:,1],99.7),back=up[:,2].min(),front=up[(abs(up[:,0])<.03)&(up[:,1]>.055)][:,2].max(),side=np.abs(up[up[:,1]>.045][:,0]).max()); sz=(new['front']-new['back'])/(FIRST['front']-FIRST['back']); FIT=[round(float(v),4) for v in (new['side']/FIRST['side']*.97,new['top']/FIRST['top']*.965,sz,0,0,new['back']-FIRST['back']*sz)]; print('FIT',FIT)
-write(OUT+'.body',{k:parts[k] for k in ('body','head')},J,PAR,skull=FIT,armsAt=ADIR,legsAt=[],tilt=[3,7],soft=1,seat=dict(tall=H_,roll=12.,yaw=0.))
+write(OUT+'.body',{k:parts[k] for k in ('body','head','mouth')},J,PAR,skull=FIT,armsAt=ADIR,legsAt=[],tilt=[3,7],soft=1,seat=dict(tall=H_,roll=16.5,yaw=0.))
 skinned=lambda R,K: np.stack([K,R,R],-1); save(OUT+'-head_color.webp',im[...,:3],90); save(OUT+'-head_rough.webp',skinned(im[...,3],im[...,4]),88,1024); nz=im[...,5:]; save(OUT+'-head_normal.webp',nz*.5+.5,88,2048); save(OUT+'-body_color.webp',BC,88,1024); save(OUT+'-body_rough.webp',skinned(BR,sport.SKIN),88,512); save(OUT+'-body_normal.webp',BN,86,1024); save(OUT+'-opacity_color.webp',np.zeros((8,8,4),np.float32)); log('done')
