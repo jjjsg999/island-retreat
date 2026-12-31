@@ -69,6 +69,24 @@ export function figure(b) {
     q.lie = (b.tilt || [0, 0]).map(a => [q.fd.clone().applyQuaternion(about(q.hg, a)), q.palm.clone().applyQuaternion(about(q.hg, a))]); }
   let tipped = 0; // how far the back tips, on all fours, for this body's own arms to be nearly straight. learn() finds it
   const info = { H, side, G, P: P0, palm: { L: V(), R: V() }, o: STAND };
+  // Hands and forearms stay outside of the body: b.relief is a coarse map of it. Where one of a few places along the forearm and the hand would lie deeper than its own thickness allows, the wrist is moved out just as far as that takes.
+  // off: the way from the wrist to the fingers. slack: how much deeper a hand may lie that is meant to rest on something. Gives back how far the wrist was moved, and how near the hand is to the thigh
+  const M_ = b.relief, STEP = M_.step, PI = Math.PI, HAND_ = [[0, .028], [.046, .034], [.080, .030], [.110, .016]], ARM_ = [[.35, .040], [.7, .033]], bump = (d, s = .004) => d > .06 ? d : s * Math.log1p(Math.exp(clamp(d / s, -20, 20))), net = (m, nx, ny, x, y) => { const i = Math.floor(x), j = Math.floor(y); if (i < 0 || j < 0 || i > nx - 2 || j > ny - 2) return -9; const a = m[j * nx + i], c = m[j * nx + i + 1], d = m[(j + 1) * nx + i], e = m[(j + 1) * nx + i + 1], u = x - i, v = y - j; return min(a, c, d, e) < -1 ? max(a, c, d, e) : (a * (1 - u) + c * u) * (1 - v) + (d * (1 - u) + e * u) * v; };
+  const outside = (s, r, off, slack, fist, to) => {
+    const g = side[s].sg, qc = G.spine01, qp = G.pelvis, legs = ['L', 'R'], push = V(), out = V(), l = V(), n = V(); let most = 0, gap = 1; const take = (v, d) => { if (d > most) most = d; for (const k of ['x', 'y', 'z']) if (abs(v[k]) > abs(out[k])) out[k] = v[k]; };
+    const spots = [...HAND_.map(([k, w]) => [r.e.clone().addScaledVector(off, k * H), w + (k ? fist : 0), k]), ...ARM_.map(([k, w]) => [r.M.clone().lerp(r.e, k), w, -1])];
+    for (const [p, w, k] of spots) { const thick = w - slack;
+      // chest, belly and lap: the upper part goes with the chest, the lower one with the hips. Out by the shortest way: forwards, to the side, or up from the lap
+      const up = l.copy(p).sub(P0.spine01).applyQuaternion(qc.clone().invert()).add(J.spine01).clone(), dn = l.copy(p).sub(P0.pelvis).applyQuaternion(qp.clone().invert()).add(J.pelvis).clone(), h = S(J.spine04.y, J.spine02.y, (up.y + dn.y) / 2), q0 = dn.clone().lerp(up, h), W = net(M_.flank, M_.NZ * 2, M_.NY, (q0.z - M_.z1) / STEP, (q0.y - M_.y0) / STEP), F = net(M_.front, M_.NX, M_.NY, q0.x / STEP + 14, (q0.y - M_.y0) / STEP), Lp = M_.lap ? net(M_.lap, M_.NX, M_.NZ, dn.x / STEP + 14, (dn.z - M_.z0) / STEP) : -9;
+      const aside = W > -1 ? W + thick - abs(q0.x) : -1, ahead = F > -1 && q0.z > J.spine01.z - .01 ? F + thick - q0.z : -1, above = Lp > -1 && dn.z > .02 ? Lp + thick - dn.y : -1;
+      const by = (list, q) => { if (!list.length) return; const [d0, way] = list.reduce((a, b) => b[0] < a[0] - .035 ? b : a) /* to the side only where that is much shorter: a hand that lies on the lap stays there */, d = min(bump(d0), .14); if (d > 1e-4) take((way === 0 ? n.set(0, 0, d) : way === 1 ? n.set(d * (q0.x < 0 ? -1 : 1), 0, 0) : n.set(0, d, 0)).applyQuaternion(way !== 2 && h > .5 ? qc : qp), d); };
+      if (F > -1 && q0.z > J.spine01.z - .01 && (W > -1 || ahead < .05)) by([[ahead, 0], ...(W > -1 ? [[aside, 1]] : [])]); else if (W > -1 && !M_.lap && aside < .05) by([[aside, 1]]);
+      if (Lp > -1 && dn.z > .02) by([[above, 2], ...(W > -1 ? [[aside, 1]] : [])]); else if (M_.lap && k >= 0 && W > -1 && dn.z <= .02 && dn.y < J.pelvis.y + .10) by([[aside, 1]]);
+      for (const L of M_.limbs) for (const z of legs) { const e = z === 'L' ? 1 : -1, tq = G[L.turn + '.' + z], first = L.from === 'upperleg01', q = l.copy(p).sub(P0[L.from + '.' + z]).applyQuaternion(tq.clone().invert()); q.x *= e; const t = q.dot(L.dir), x = clamp(t / L.len * 8 + 4, 0, 11.999); if (t / L.len < (first ? -.6 : -.1) || t / L.len > 1.08) continue; q.addScaledVector(L.dir, -t); const a = (Math.atan2(q.z, q.x) / (PI / 4) + 8) % 8, i = Math.floor(x), j = Math.floor(a), at = (u, v) => L.wide[u * 8 + v % 8] || .05, R = lerp(lerp(at(i, j), at(i, j + 1), a - j), lerp(at(i + 1, j), at(i + 1, j + 1), a - j), x - i) + thick, d = q.length(); if (first && k > 0 && z === s) gap = min(gap, d - R + slack); const m = bump(R - d); if (m < 1e-4) continue;
+        // outwards rather than forwards, when it hangs beside the leg
+        n.copy(q).divideScalar(max(d, 1e-4)); const c = clamp(n.x, -1, 1); if (first && c > -.2) { n.x += .8; n.z *= n.z < 0 ? .1 : .5; } n.normalize(); const f = min(m / max(.45, n.dot(q) / max(d, 1e-4)), .16); n.multiplyScalar(f); n.x *= e; take(n.applyQuaternion(tq), f); } }
+    to.add(out); return [most, gap];
+  };
   // two bones from A towards B, bending away from the pole
   const two = (A, B, l1, l2, pole) => { const d = B.clone().sub(A), L = clamp(d.length(), abs(l1 - l2) + .001, (l1 + l2) * .9995); d.normalize(); const c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), M = A.clone().addScaledVector(d, l1 * c).addScaledVector(p, l1 * Math.sqrt(1 - c * c)); const e = A.clone().addScaledVector(d, L); return { M, e, d1: M.clone().sub(A).normalize(), d2: e.clone().sub(M).normalize(), n: d.clone().cross(p.clone().negate()).normalize() }; };
   function set(o, life = {}) {
@@ -105,7 +123,7 @@ export function figure(b) {
     const high = S(35, 175, lerp(up2, lerp(25, 165, S(-.06, .27, o.my)), o.meet));
     // the shoulder blade lifts as the arm goes up, and comes forward as it reaches in front
     const lift = high * 23 + br * 2.2 + o.shr, ahead = (fwd / 90) * S(20, 90, up2) * (1 - S(110, 170, up2)) * 12 + o.prt, qk = qc.clone().multiply(Q().setFromEuler(new T.Euler(0, -ahead * g * D, lift * g * D, 'YXZ'))); put('clavicle.' + s, qk);
-    let sh = qk.clone(), A, r, u, p; const l1 = q.La, l2 = q.Lf;
+    let sh = qk.clone(), A, r, u, p, hang = 0; /* hang: the hand is right beside the thigh */ const l1 = q.La, l2 = q.Lf;
     for (let i = 0; i < 2; i++) {
       put('shoulder01.' + s, sh); A = placeOf('upperarm01.' + s, G['shoulder01.' + s], P0['shoulder01.' + s]);
       const e = up * D, a = o[s + 'fwd'] * D, d = M(sin(e) * cos(a), -cos(e), sin(e) * sin(a)), bend = clamp(o[s + 'bend'], 2, 150) * D, reach = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * cos(bend)), f = clamp(o[s + 'fwd'] / 90, -1, 1), mid = V(lerp(0, .5, max(0, f)), lerp(-.5, -1, max(0, f)), lerp(-1, -.05, max(0, f))), pl = up < 90 ? V(.25, 0, -1).lerp(mid, up / 90) : mid.lerp(V(1, 0, -.45), min(1, (up - 90) / 90)); p = M(pl.x, pl.y, pl.z).applyAxisAngle(d, o[s + 'el'] * g * D);
@@ -114,7 +132,8 @@ export function figure(b) {
       if (on > 0) { const v1 = to.clone().sub(A), v2 = spot.clone().sub(A), len = lerp(v1.length(), v2.length(), on); v1.normalize(); v2.normalize();
         // a hand that has far to go swings out to the side and round, the way an arm does
         const far = S(60, 125, acos(clamp(v1.dot(v2), -1, 1)) / D), way = arc(arc(v1, v2, .5), M(.86, -.12, .50).normalize(), far); to = A.clone().addScaledVector(arc(arc(v1, way, on), arc(way, v2, on), on), len); p.lerp(el2, on).normalize(); }
-      r = two(A, to, l1, l2, p); u = turn(r.d1, r.n, q.a, q.an0); const swing = Q().setFromUnitVectors(q.a.clone().normalize().applyQuaternion(qk), r.d1).multiply(qk); var half = swing.slerp(u, .5); sh = qk.clone().slerp(half, .3 + .25 * high);
+      r = two(A, to, l1, l2, p); if (!o.sit && i) { const curl = .020 * S(25, 60, o.curl + o[s + 'cu']) * (1 - max(on, o.meet)), way = o[s + 'was'] ? o[s + 'way'] : 1, there = on * S(.7, 1, max(way, 1 - way)), slack = max(.012 * o.meet, on * lerp(.012, .10, there)), off = V(); /* a hand that has arrived where it was sent stays there; on its way it keeps clear */ for (let k = 0; k < 7; k++) { off.copy(r.d2); if (on > 0) off.lerp(V().copy(q.fd).applyQuaternion(hq), on).normalize(); if (o.meet > 0) off.lerp(M(-.02, sin(o.point * D), cos(o.point * D)), S(.35, 1, o.meet)).normalize(); const [m, gap] = outside(s, r, off, slack, curl, to); hang = (1 - on) * (1 - o.meet) * S(.045, .012, gap); if (m < 2e-4) break; r = two(A, to, l1, l2, p); } }
+      u = turn(r.d1, r.n, q.a, q.an0); const swing = Q().setFromUnitVectors(q.a.clone().normalize().applyQuaternion(qk), r.d1).multiply(qk); var half = swing.slerp(u, .5); sh = qk.clone().slerp(half, .3 + .25 * high);
     }
     put('upperarm01.' + s, half); put('upperarm02.' + s, u); const way = r.d1.clone().applyQuaternion(qc.clone().invert()); way.x *= g; b.arm(s, way); const fo = turn(r.d2, r.n, q.f, q.an0);
     // the hand carries on from the forearm, or lies flat against the other hand
@@ -125,7 +144,7 @@ export function figure(b) {
       const F = q.fing[i]; let sum = 0;
       for (let j = 1; j <= 3; j++) {
         const n = `finger${i}-${j}.${s}`; let c, l;
-        if (i === 1) { c = F[j - 1].curl * lerp(.8, .25, flat); l = lerp(F[j - 1].lat * .8, Math.sign(F[0].lat) * 17, snug); }
+        if (i === 1) { c = F[j - 1].curl * lerp(.8, .25, max(flat, hang)); l = lerp(F[j - 1].lat * .8, Math.sign(F[0].lat) * 17, max(snug, hang)); } /* a thumb next to the thigh lies along the hand, not across the palm */
         else { sum += cu * (.55 + .14 * i) * (j === 1 ? .8 : j === 2 ? 1.2 : .7); c = sum + (j > 1 ? 2 : 0); l = (3.4 - i) * lerp(1.6 + o.spread, .5, snug) * Math.sign(q.fing[2][0].lat - q.fing[5][0].lat); }
         put(n, ha.clone().multiply(about(q.palm, (F[j - 1].lat - l) * -q.latSign)).multiply(about(q.hg, F[j - 1].curl - c)));
       }

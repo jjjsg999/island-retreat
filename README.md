@@ -15,7 +15,7 @@ Sister to Island Resort.
 | `public/js/landing.js` | How the first page works: the greeting, the three coaches, and their faces |
 | `public/js/lounge.js` | The sofa, the rug and the tea table, and how each coach sits, down to the place of every hand |
 | `public/js/poses.js` | The body shapes, as plain numbers |
-| `public/js/figure.js` | Turns a shape into the turn of every joint. Feet and hands are places to be, so planted feet stay planted |
+| `public/js/figure.js` | Turns a shape into the turn of every joint. Feet and hands are places to be, so planted feet stay planted, and hands stay outside of the body |
 | `public/js/player.js` | Moves from one shape to the next, in time with the breathing ring |
 | `public/js/body.js` | Loads a trainer: skin, clothes, hair and joints |
 | `public/js/room.js` | Draws the room, the garden and the trainer |
@@ -61,7 +61,7 @@ Everything in `public/people`, `public/room` and `public/sound` comes from the s
 
 After changing the words in `welcome.js`, `sessions.js`, `courses.js`, `sleep.js` or `lying.js`, the changed sentences need recording again: `lines.mjs`, `voice.py`, `redo.py`, `hear.py`, `pack.py`, then `lips.py` for the voices whose mouths move (woman, which is Naomi's, sayo, grace), and `beats.py` for the ones whose whole face goes with the voice (the same three). For the night recordings also `scripts.mjs`, then `night.py`. Each sound file is named after its sentence.
 
-`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, `node tests/landing.cjs` does so for the first page, `node tests/hands.cjs` measures that every hand on the sofa lies on what it touches, neither in it nor above it (`FIT=1` works out new numbers for `lounge.js`), `node tests/sleep.cjs` does the same for the sleep pages, `node tests/lying.cjs` for what Grace leads, `node tests/rooms.cjs` for choosing a room, and `node tests/lively.cjs` for the faces of Sayo and Grace while the voice plays. `node tests/alive.mjs` checks without a picture that she blinks as often as people do and never jumps. `node tests/clip.cjs` makes a short film of somebody speaking, and `node tests/places.cjs folder rest sayo .82 sit` shows one of the rooms with somebody in it. `node tests/strip.cjs out.jpg tree naomi 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
+`npm install`, then `npm run dev` to run it. `npm test` plays through the page with keys and taps, `node tests/landing.cjs` does so for the first page, `node tests/touch.cjs` plays all sessions and measures that no hand sinks into a body, `node tests/hands.cjs` measures that every hand on the sofa lies on what it touches, neither in it nor above it (`FIT=1` works out new numbers for `lounge.js`), `node tests/sleep.cjs` does the same for the sleep pages, `node tests/lying.cjs` for what Grace leads, `node tests/rooms.cjs` for choosing a room, and `node tests/lively.cjs` for the faces of Sayo and Grace while the voice plays. `node tests/alive.mjs` checks without a picture that she blinks as often as people do and never jumps. `node tests/clip.cjs` makes a short film of somebody speaking, and `node tests/places.cjs folder rest sayo .82 sit` shows one of the rooms with somebody in it. `node tests/strip.cjs out.jpg tree naomi 4 480 270` plays a whole session quickly, saves pictures of it, and reports any jump.
 
 ## Credits and licences
 

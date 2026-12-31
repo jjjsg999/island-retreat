@@ -17,7 +17,11 @@ export function sleepPages(app) {
     const move = id => card(SLEEP[id].short, SLEEP[id].good, `${minutes(id)} min`, () => show(id)), way = app.lie ? 'lie' : app.feet ? 'stand' : 'sit', set = { sit: ['wind', 'day'], stand: ['break', 'slow'], lie: ['tense', 'ease', 'drift', 'word'] }[way], two = el('div', '', { id: 'stance', role: 'group', ariaLabel: 'How would you like to be?' }); two.append(el('span', 'With me'), ...[['Sitting', 'sit'], ['Standing', 'stand'], ['Lying', 'lie']].map(([t, to]) => { const b = button(t, () => { if (to === way) return; stance(to); $('stance').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }); b.setAttribute('aria-pressed', to === way); return b; }));
     $('sleepcards').replaceChildren(c, two, ...set.map(id => { const b = move(id); b.dataset.id = id; return b; }), ...(app.lie ? [] : [card('What wakes me?', known ? 'How last night was, and what I notice.' : 'A few soft questions, and one thing to try.', known ? '1 min' : '2 min', () => known ? notes() : talk()), card('Small lessons', 'What science says, one idea at a time.', '1 min each', () => lessons())]));
     $('lessons').hidden = true; $('sleepcards').hidden = false; $('sleepback').onclick = leave; if (focus) c.focus({ preventScroll: true });
-    if (app.lie) { if (!read().metGrace) { save(o => o.metGrace = 1); sound.voices('grace', [GRACE.hello]).then(() => { if (document.body.dataset.page === 'sleep') sound.say('grace', GRACE.hello); }); } } else if (!read().met) { save(o => o.met = 1); speak('hello'); }
+  }
+  // The first time, she says who she is: once she can be seen, and looks at you. Not before, or one hears a voice in the dark and then sees a mouth that is half through.
+  async function hello() {
+    const w = app.lie ? 'grace' : 'sayo', key = app.lie ? 'metGrace' : 'met', line = app.lie ? GRACE.hello : WORDS.hello, calm = () => document.body.dataset.page === 'sleep' && !document.querySelector('dialog[open]') && !$('veil').classList.contains('on') && !!app.lie === (w === 'grace') && !read()[key];
+    if (!calm()) return; await sound.voices(w, [line]); await new Promise(r => setTimeout(r, 700)); if (!calm()) return; save(o => o[key] = 1); sound.say(w, line);
   }
   function lessons() {
     $('sleeplead').textContent = 'One small idea at a time.'; const seen = read().seen || []; $('sleepcards').hidden = true; $('lessons').hidden = false;
@@ -99,5 +103,5 @@ export function sleepPages(app) {
   function rest() { page('night'); only('night'); quietNight(); sound.rest(); lines('Good night.', hand ? 'Touch the screen if you wake. I will be here.' : 'Press any button if you wake. I will be here.', []); clearTimeout(hide); hide = setTimeout(() => lit(false), 7000); }
   $('night').addEventListener('click', () => { if ($('night').classList.contains('lit') && $('nightopts').firstChild) { if (tape) lit(true); return; } if (tape) lit(true); else night(true); });
   addEventListener('keydown', e => { if (document.body.dataset.page === 'night' && !($('night').classList.contains('lit') && $('nightopts').firstChild)) { e.preventDefault(); e.stopImmediatePropagation(); tape ? lit(true) : night(true); } else if (document.body.dataset.page === 'night') lit(true); }, true);
-  return { open, lessons, night, sleepy, rest, notes, ask, talk, morning, quietNight, get tape() { return tape; }, LESSONS };
+  return { open, hello, lessons, night, sleepy, rest, notes, ask, talk, morning, quietNight, get tape() { return tape; }, LESSONS };
 }

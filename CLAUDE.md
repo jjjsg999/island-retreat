@@ -10,6 +10,9 @@
 - Everybody in the app is clearly an adult. A figure that could pass for a teenager is not used, however it is dressed. If a supplied figure looks young, say so before any work on it.
 - The first page is the sofa with all three coaches, as the owner approved it: Naomi, Sayo in the middle, Grace, sitting close together and at ease. One greeting that suits the time of day, one suggestion, and each of the three one tap away. Naomi leads what moves, Sayo and Grace what rests: new things go under one of them. The greeting is never spoken at night.
 - Hands on the sofa lie on what they touch, never in it. After any change to a pose or a figure run `node tests/hands.cjs`, and look at the picture that `PIC=folder/` keeps.
+- No hand or forearm goes into a body, a leg or clothes. `relief` in `public/js/body.js` is a coarse map of each body, and `outside` in `public/js/figure.js` keeps hands clear of it, except where a shape puts a hand down on purpose. After any change to a pose, a figure or the arm code run `node tests/touch.cjs`, which plays all sessions and measures it.
+- Sayo's sleeves are free up to the armpit (`tools/emi/seated/sleeves.py`): an arm that goes out must never pull the side of her shirt along.
+- Nobody speaks before she can be seen and her lips can follow, and only the one who speaks moves her lips (`sound.mouth(who)`).
 - Naomi has a soft smile that comes and goes, as the owner asked. It moves her face and never changes her features at rest. Never a fixed grin.
 - The cherry terrace and the resting room (`tools/room/terrace.py`, `tools/room/rest.py`) are our own design. The owner's photographs of an inn guide mood, light and layout only: no real hotel's name, logo, photograph or recognisable furniture. After dark both stay dim, because the sleep pages use them.
 - No weight, BMI, body score or "fitness age" anywhere.

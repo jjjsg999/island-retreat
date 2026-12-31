@@ -25,4 +25,12 @@ node tests/seated.cjs out.jpg 960 540 1 0,-.92,1.86 3 sit,sitTiltL,sitSideL
 
 `../alive.py` comes last, for both figures (after `../standing/make.py` too): `python …/alive.py folder …/public/people`, with the finished `sayo.body`, `sayo-stand.body` and `sayo-head_color.webp` in the folder. It moves none of her points. It mends fine gaps round her eyes, gives her eyelids that close along the true edges of her eyes, adds the shapes smile, cheek, browL, browR and tender, and takes her own eyes apart into three small pictures (the lids with their shade and shine, the white, the iris), so that `body.js` can turn them. At rest she looks as she was supplied. `node tests/face.cjs` shows any expression close up.
 
+`sleeves.py` comes at the very end, for both figures: `python …/seated/sleeves.py from to`, with `sayo.body`, `sayo-stand.body`, `sayo-head_color.webp` and `sayo-head_normal.webp` from the steps before in `from`. In the figure as supplied, sleeve and shirt are one surface from the elbow up to the shoulder, so an arm that went out pulled the side of the shirt along like a wing. The surface is cut along the deep crease between the two, up to the armpit, and closed again under the arm, each side for itself. After that:
+
+- the sleeve goes with the arm and the shirt with the body, and the top of the shoulder rises evenly from the collar outwards when she shrugs;
+- the crease lies smooth when an arm goes away from the body, as cloth does;
+- the shade that was painted into the crease is gone from her picture. The new sheets under the arms take their colour from the cloth round them (`col`).
+
+At rest she looks as she was supplied: the new sheets are hidden between arm and body. `node tools/emi/look.cjs out.jpg sayo c0:shrug,w0:sitWide,wb:sitWide,u0:sitReach 2 900 760` shows the shoulders and the sleeves from all sides.
+
 `speak.py` gives both of her figures a mouth that can speak (`../mouth.py`): the lips are parted exactly along the line where they meet, so her face at rest is the same as before. Behind them are the inside of the lips, teeth and a tongue. `node tests/talk.cjs` shows the shapes close up.

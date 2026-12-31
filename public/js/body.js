@@ -3,7 +3,7 @@
 import * as T from 'three';
 const K = { float32: Float32Array, int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 // Browsers keep the trainers' files for a while. This stamp changes with the files, so that an old one is never mixed with a new page. node tools/people/stamp.mjs writes it.
-const STAMP = '923adf54';
+const STAMP = '80973fc8';
 // Turns a small square table of numbers round, so that table times result leaves everything as it is.
 function solve(M) { const n = M.length; if (!n) return null; const A = M.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i]; A[i] = A[i].map(v => v / d); for (let k = 0; k < n; k++) if (k !== i) { const f = A[k][i]; A[k] = A[k].map((v, j) => v - f * A[i][j]); } } return A.map(r => r.slice(n)); }
 // The trainer's file is sent packed, at less than half its size, to every browser that can unpack it.
@@ -43,6 +43,23 @@ const MORE = { 'grace-sit': { head: 'grace', eyes: 'grace', opacity: 'sayo', clo
 export const MOUTH = ['open', 'wide', 'round', 'shut'];
 // A picture that two figures share is loaded once.
 const kept = {}, picture = (u, colour) => kept[u] ||= new T.TextureLoader().loadAsync(u).then(t => { if (colour) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }).catch(e => { delete kept[u]; throw e; });
+// A coarse map of the body with its clothes on, so that hands can stay outside of it (figure.js). Arms, head and hair are left out.
+// front: how far the chest and the belly reach forward, at places x across and y up. lap: how high the folded legs of somebody who sits on her heels are, at places x across and z forward.
+// flank: how far body and lap reach out to the side, at places z forward and y up.
+// limbs: how far thigh and shin reach out from the line between their joints, from half a length above the first (0) to the second (12), in eight directions: outwards, forwards, inwards, backwards and between them. All at rest.
+const STEP = .015;
+function reliefOf(parts, names, rest, seat) {
+  if (!rest['lowerleg01.L'] || !rest.spine02 || !rest['wrist.L']) return null; // the guide who lies down keeps her hands where they are
+  const NX = 29, NY = 52, NZ = 40, y0 = rest.pelvis.y - .14, z0 = -.10, front = new Float32Array(NX * NY).fill(-9), lap = seat && new Float32Array(NX * NZ).fill(-9), z1 = -.30, flank = new Float32Array(NZ * 2 * NY).fill(-9), q = new T.Vector3(), limbs = seat ? [] : [['upperleg01', 'upperleg02', 'lowerleg01', /leg|pelvis|spine0[345]/], ['lowerleg01', 'lowerleg02', 'foot', /lowerleg/]].map(([from, turn, to, of]) => { const at = rest[from + '.L'], dir = rest[to + '.L'].clone().sub(at), len = dir.length(); return { from, turn, of, at, dir: dir.divideScalar(len), len, wide: new Float32Array(13 * 8) }; });
+  const top = (m, i, v) => { if (v > m[i]) m[i] = v; }, around = (m, nx, ny, x, y, v) => { const a = Math.round(x), b = Math.round(y); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) if (i >= 0 && j >= 0 && i < nx && j < ny && Math.hypot(i - x, j - y) < 1.05) top(m, j * nx + i, v); };
+  for (const [k, o] of Object.entries(parts)) { if (/face|mouth|opacity/.test(k)) continue; const { position: p, skinIndex: si, skinWeight: sw } = o.geometry.attributes; for (let i = 0; i < p.count; i++) {
+    let m = 0, arm = 0; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j), n = names[si.getComponent(i, j)]; if (w > sw.getComponent(i, m)) m = j; if (/arm|wrist|finger|shoulder/.test(n)) arm += w; } const n = names[si.getComponent(i, m)]; if (arm > .05 || /head|neck|eye|tail|foot|toes/.test(n)) continue; q.fromBufferAttribute(p, i);
+    if (!/leg/.test(n) && !(seat && q.y < rest.pelvis.y + .02)) for (const g of [1, -1]) around(front, NX, NY, q.x * g / STEP + 14, (q.y - y0) / STEP, q.z);
+    if (!/leg/.test(n) || seat) around(flank, NZ * 2, NY, (q.z - z1) / STEP, (q.y - y0) / STEP, Math.abs(q.x));
+    if (lap && q.y < rest.pelvis.y + .10) for (const g of [1, -1]) around(lap, NX, NZ, q.x * g / STEP + 14, (q.z - z0) / STEP, q.y);
+    for (const b of limbs) if (b.of.test(n)) for (const g of [1, -1]) { q.fromBufferAttribute(p, i); q.x *= g; if (q.x < 0) continue; q.sub(b.at); const t = q.dot(b.dir), u = Math.round(t / b.len * 8) + 4; if (u < 0 || u > 12) continue; q.addScaledVector(b.dir, -t); const a = Math.round(Math.atan2(q.z, q.x) / (Math.PI / 4)) & 7; top(b.wide, u * 8 + a, q.length()); } } }
+  return { step: STEP, front, NX, NY, y0, lap, NZ, z0, flank, z1, limbs };
+}
 export async function loadBody(name) {
   const more = MORE[name] || {}, get = (f, colour) => picture(`people/${more[f.split('_')[0]] || name}-${f}.webp?${STAMP}`, colour);
   const own = (f, colour) => more.one ? null : get(f, colour), [buf, bc, bn, br, hc, hn, hr, oc, cc, cn, cr] = await Promise.all([file(name), own('body_color', 1), own('body_normal'), own('body_rough'), get('head_color', 1), get('head_normal'), get('head_rough'), own('opacity_color', 1), ...(more.cloth ? [get('cloth_color', 1), get('cloth_normal'), get('cloth_rough')] : [])]);
@@ -74,8 +91,9 @@ export async function loadBody(name) {
   // How thick this body is where it meets the mat: from the hip joint back to the seat, and the height of the hips above knees that stand on the mat.
   const deep = (part, y0, y1, x, way, from) => { const a = parts[part].geometry.attributes.position.array; let m = 0; for (let i = 0; i < a.length; i += 3) if (a[i + 1] > y0 && a[i + 1] < y1 && Math.abs(a[i]) < x) m = Math.max(m, (a[i + 2] - from) * way); return m; }, hip = rest.pelvis, knee = rest['lowerleg01.L'], thigh = rest['upperleg01.L'];
   const fit = head.seat ? {} : { back: deep('body', hip.y - .12, hip.y + .06, .16, -1, hip.z), kneel: deep('body', knee.y - .05, knee.y + .04, .2, 1, knee.z) * .9 + thigh.distanceTo(knee) - (thigh.z - hip.z) * -1 };
+  const relief = reliefOf(parts, skel.bones.map(o => o.name), rest, !!head.seat);
   const morph = (k, v) => { for (const o of Object.values(parts)) if (k in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[k]] = v; };
   // How much of each of those shapes a limb needs that points along d, seen from the chest or the hips, with x outwards. The shapes were made for the directions in armsAt and legsAt; the first of these is the resting pose, which needs none.
   const near = (a, b) => Math.exp(-((Math.acos(Math.min(1, Math.max(-1, a.x * b.x + a.y * b.y + a.z * b.z))) / .96) ** 2)), limb = l => { const dirs = (head[l + 'sAt'] || []).map(v => new T.Vector3(...v)), share = solve(dirs.map(a => dirs.map(b => near(a, b)))); return (s, d) => { if (!share) return; const f = dirs.map(v => near(v, d)); for (let j = 1; j < dirs.length; j++) { const w = f.reduce((t, x, i) => t + x * share[i][j], 0); morph(l + s + (j - 1), Math.abs(w) < .015 ? 0 : w); } }; }, arm = limb('arm'), leg = limb('leg');
-  return { arm, leg, group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, seat: head.seat, roll: head.seat ? head.seat.roll : head.roll, tilt: head.tilt, high: head.high, fit, eyes, faces: head.faces, manner: head.manner };
+  return { arm, leg, group, bones, rest, parent, parts, mats, morph, skel, skull: head.skull, seat: head.seat, roll: head.seat ? head.seat.roll : head.roll, tilt: head.tilt, high: head.high, fit, relief, eyes, faces: head.faces, manner: head.manner };
 }
