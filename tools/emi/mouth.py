@@ -16,13 +16,13 @@ def finer(T_,c,pick):
         elif s==1: i=m.index(True); a,b,d=q[i],q[(i+1)%3],q[(i+2)%3]; x=mid(a,b); out+=[[a,x,d],[x,b,d]]
         else: i=m.index(False); d,a,b=q[(i+2)%3],q[i],q[(i+1)%3]; x,y=mid(b,d),mid(d,a); out+=[[a,b,x],[a,x,y],[y,x,d]]
     add=np.array(add); return np.array(out),{k_:np.concatenate([v,(v[add[:,0]]+v[add[:,1]])/2]) for k_,v in c.items()}
-def make(c,T_,line,skin,J,IX,jaw=(.045,-.080),chin=-.040,size=1.,gap=0.,wide=1.,top=None,go=1.):
+def make(c,T_,line,skin,J,IX,jaw=(.045,-.080),chin=-.040,size=1.,gap=0.,wide=1.,top=None,go=1.,nets=(1.45,1.12)):
     """c: the points of the head (P, N, U, W and whatever else belongs to a point). line: where the lips meet, from her right corner to her left, x and y in metres. skin: which points are skin, 0 to 1.
     jaw: the hinge, up and back from the lips. chin: how far the chin is below them. top: for a face that smiles with its teeth showing, the lower edge of the upper lip; line is then the upper edge of the lower lip, the teeth stay where they are,
-    and a fourth shape, shut, brings the lips together over them. go: how much of the way the chin goes along, for a chin that rests on a hand. Returns the new points and triangles with D (points x 3 shapes x 3), and the inside of the mouth as a part of its own"""
+    and a fourth shape, shut, brings the lips together over them. go: how much of the way the chin goes along, for a chin that rests on a hand. nets: where the net is made finer, once for each number. Returns the new points and triangles with D (points x 3 shapes x 3), and the inside of the mouth as a part of its own"""
     L_=np.array(line,float); a,b=L_[0],L_[-1]; ex=(b-a)/np.linalg.norm(b-a); ey=np.array([-ex[1],ex[0]]); C0=(a+b)/2; hw=np.linalg.norm(b-a)/2; R=np.array([[ex[0],ex[1],0],[ey[0],ey[1],0],[0,0,1.]]); l=(L_-C0)@np.stack([ex,ey],1); lip=lambda x: np.interp(x,l[:,0],l[:,1])
     loc=lambda P: np.c_[(P[:,:2]-C0)@np.stack([ex,ey],1),P[:,2]]; c={k:np.asarray(v,float) for k,v in c.items()}; c['s']=np.asarray(skin,float).reshape(-1,1); q=loc(c['P']); near_=(np.abs(q[:,0])<hw)&(np.abs(q[:,1]-lip(q[:,0]))<.004)&(c['N'][:,2]>.1); zl=np.percentile(q[near_][:,2],70); zmin=zl-.040; print('mouth',(hw*2000).round(1),'mm wide, turned',np.degrees(np.arctan2(ex[1],ex[0])).round(1),'lips at z',zl.round(3))
-    for r in (1.45,1.12): T_,c=finer(T_,c,lambda T: (lambda q: ((np.abs(q[...,0])/(hw*r+.003))**2+((q[...,1]+.001)/(.0155*r*size))**2).max(1)<1.)(loc(c['P'][T].reshape(-1,3)).reshape(-1,3,3))&(c['P'][T][:,:,2].min(1)>zmin))
+    for r in nets: T_,c=finer(T_,c,lambda T: (lambda q: ((np.abs(q[...,0])/(hw*r+.003))**2+((q[...,1]+.001)/(.0155*r*size))**2).max(1)<1.)(loc(c['P'][T].reshape(-1,3)).reshape(-1,3,3))&(c['P'][T][:,:,2].min(1)>zmin))
     q=loc(c['P']); f=q[:,1]-lip(q[:,0]); near=(np.abs(q[T_][:,:,0]).min(1)<hw+.0015)&(q[T_][:,:,2].min(1)>zmin)&(np.abs(f[T_]).min(1)<.006*size); cross=near&(f[T_].min(1)<0)&(f[T_].max(1)>0); f=np.where(f==0,1e-9,f); rest=T_[~cross]; t=T_[cross]; rest_up=f[rest].mean(1)
     c['x']=np.c_[np.arange(len(q))*1.,f]; tu,cu=clip(t,c,f); tl,cl=clip(t,c,-f); n0=len(q); C={k:[v] for k,v in c.items()}; out=[rest]; n=n0; cutp={}
     for nm,(t_,c_) in dict(up=(tu,cu),lo=(tl,cl)).items():   # points that were there before keep their number; those on the line are new

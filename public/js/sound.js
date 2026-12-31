@@ -4,12 +4,12 @@ import { LENGTHS } from './lengths.js';
 import { track, shapeAt } from './lips.js';
 const read = (k, d) => { try { const v = localStorage.getItem('ir.' + k); return v === null ? d : +v; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem('ir.' + k, v); } catch { /* private window */ } };
 export const LEVELS = { voice: read('voice', 1), music: read('music', .7), garden: read('garden', .6) };
-// Emi and Naomi speak with Hana's voice, and Sayo has one voice, sitting or standing.
-const VOICE = { emi: 'woman', naomi: 'woman', 'sayo-stand': 'sayo' }, spoken = who => VOICE[who] || who;
+// Emi and Naomi speak with Hana's voice. Sayo has one voice, sitting or standing, and so has Grace, lying or sitting.
+const VOICE = { emi: 'woman', naomi: 'woman', 'sayo-stand': 'sayo', 'grace-sit': 'grace' }, spoken = who => VOICE[who] || who;
 // Whose mouth moves with the words.
-const SPEAKS = ['sayo', 'grace'];
+const SPEAKS = ['woman', 'sayo', 'grace'];
 // Whose whole face goes with the voice.
-const LIVELY = ['sayo', 'grace'];
+const LIVELY = ['woman', 'sayo', 'grace'];
 const MUSIC = 128, GARDEN = 47, WATER = 64; let dark = 0, tune = 1, water = null, ac = null, bus = {}, clips = {}, now = null, loops = {}, duck = null, ready = null, lips = {}, beat = {}, talk = null;
 const load = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n)));
 export const sound = {
@@ -19,6 +19,8 @@ export const sound = {
     if (!ac) { ac = new (window.AudioContext || webkitAudioContext)(); const out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 3; out.connect(ac.destination); duck = ac.createGain(); for (const k of ['voice', 'music', 'garden', 'night']) { bus[k] = ac.createGain(); bus[k].gain.value = 0; bus[k].connect(k === 'music' ? duck : out); } duck.connect(out); this.level(); ready = Promise.all([['music', MUSIC], ['garden', GARDEN]].map(([k, len]) => load(`sound/${k}.mp3`).then(b => this.loop(k, b, len)).catch(() => {}))).then(() => load('sound/bell.mp3')).then(b => clips.bell = b).catch(() => {}); }
     if (ac.state !== 'running') ac.resume(); return ready;
   },
+  // Has a press allowed the sound?
+  get on() { return ac?.state === 'running'; },
   level(k, v) { if (k) { LEVELS[k] = v; keep(k, v); } if (ac) for (const [n, l, g, s] of [['voice', 'voice', 1.25, .25], ['music', 'music', .62 * tune, 1.2], ['garden', 'garden', .5 * (1 - dark), 1.2], ['night', 'garden', .62 * dark, 1.2]]) bus[n].gain.setTargetAtTime(LEVELS[l] ** 1.6 * g, ac.currentTime, s); },
   // After dark the birds are asleep: only the stream is left. music: how much of the tune stays, 0 to 1
   scene(night, music = 1) { dark = night; tune = music; if (!ac) return; this.level(); if (night && !water) water = load('sound/night.mp3').then(b => this.loop('night', b, WATER)).catch(() => water = null); if (ac.state !== 'running') ac.resume(); },

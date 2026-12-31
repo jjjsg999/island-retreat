@@ -1,4 +1,4 @@
-# alive.py folder out [who ...]: a face that lives, for both of Sayo's figures and for Grace. It works on the finished files (…/sayo.body, …/sayo-stand.body, …/grace.body and the pictures …/sayo-head_color.webp, …/grace-head_color.webp in folder), so every point that was there stays where it was.
+# alive.py folder out [who ...]: a face that lives, for both of Sayo's figures, for Grace and for Naomi (shapes only: see naomi()). It works on the finished files (…/sayo.body, …/sayo-stand.body, …/grace.body and the pictures …/sayo-head_color.webp, …/grace-head_color.webp in folder), so every point that was there stays where it was.
 # 1. Mends the fine gaps round her eyes, where the net had been made finer on one side only.
 # 2. Takes the front of the head out as a part of its own, "face", with new shapes: smileL, smileR, cheek, browL, browR, tender, press (the lips press together) and swallow (in her throat). L and R are her own left and right.
 # 3. Paints three small pictures of her own eyes, so that body.js can turn them: what is eye and how shaded it is, the white, and the iris.
@@ -63,7 +63,7 @@ def mend(o, T, low):
         T = np.concatenate([np.delete(T, list(cut), 0), out]); o = {x: np.concatenate([o[x], np.array(new[x], o[x].dtype)]) for x in o}; total += len(cut)
     print('gaps mended', total); return o, T
 # ---- the shapes ----
-MR, ML, MY = -205., 305., -689.; EYES = dict(R=-326., L=352.)
+MR, ML, MY = -205., 305., -689.; EYES = dict(R=-326., L=352.); CE, CM = 12, 50   # the corners and the height of the mouth, the middle of each eye, and the middle between the eyes and of the mouth
 def field(q):
     "how each shape moves the skin at q, in tenths of a millimetre: right, up, forward on the level face"
     x, y = q[:, 0], q[:, 1]; G = lambda cx, cy, sx, up, dn=None: np.exp(-((x - cx) / sx) ** 2 / 2 - ((y - cy) / np.where(y > cy, up, dn or up)) ** 2 / 2); D = np.zeros((len(q), len(SHAPES), 3))
@@ -72,11 +72,11 @@ def field(q):
         a = G(c + g * 120, MY + 230, 125, 115); D[:, h, 0] += g * 6 * a; D[:, h, 1] += 16 * a; D[:, h, 2] += 15 * a            # the cheek goes with them
         a = G(c + g * 130, -330, 150, 110, 130); D[:, 2, 1] += 17 * a; D[:, 2, 2] += 17 * a; D[:, 2, 0] += g * 3 * a            # the cheek itself rises and fills
         a = G(e, -88, 125, 26, 60); D[:, 2, 1] += 15 * a; D[:, 2, 2] += 3 * a                                                 # and the lower lid with it: a smile that reaches the eyes
-        i = 3 if g > 0 else 4; w = S(-40, 120, (x - 12) * g) * S(640, 470, (x - 12) * g); a = np.exp(-((y - 235) / np.where(y > 235, 150, 58)) ** 2 / 2) * w; D[:, i, 1] += 36 * a; D[:, i, 2] += 4 * a   # the brow
-        a = G(12 + g * 150, 200, 95, 140, 58); D[:, 5, 1] += 24 * a; D[:, 5, 0] -= g * 5 * a                                  # only its inner end: tender
-    a = np.exp(-((x - 50) / 120) ** 2 / 2) * np.exp(-((y + 640) / 60) ** 2 / 2); D[:, 0, 1] -= 1.75 * a; D[:, 1, 1] -= 1.75 * a                          # a smile draws the upper lip flatter
-    b = np.exp(-((x - 50) / 175) ** 4) * np.exp(-((y - MY) / 62) ** 2); D[:, 6, 1] += np.clip(-(y - MY) * .34, -13, 13) * b; D[:, 6, 2] -= 15 * b; c_ = G(MR, MY, 70, 60) + G(ML, MY, 70, 60); D[:, 6, 2] -= 6 * c_; D[:, 6, 1] += 5 * c_     # the lips press together and roll in a little
-    a = np.exp(-((x - 45) / 125) ** 2 / 2) * np.exp(-((y + 1560) / 150) ** 2 / 2); D[:, 7, 1] += 40 * a; D[:, 7, 2] += 11 * a + 9 * np.exp(-((x - 45) / 80) ** 2 / 2) * np.exp(-((y + 1500) / 70) ** 2 / 2)      # the throat rises when she swallows
+        i = 3 if g > 0 else 4; w = S(-40, 120, (x - CE) * g) * S(640, 470, (x - CE) * g); a = np.exp(-((y - 235) / np.where(y > 235, 150, 58)) ** 2 / 2) * w; D[:, i, 1] += 36 * a; D[:, i, 2] += 4 * a   # the brow
+        a = G(CE + g * 150, 200, 95, 140, 58); D[:, 5, 1] += 24 * a; D[:, 5, 0] -= g * 5 * a                                  # only its inner end: tender
+    a = np.exp(-((x - CM) / 120) ** 2 / 2) * np.exp(-((y - MY - 49) / 60) ** 2 / 2); D[:, 0, 1] -= 1.75 * a; D[:, 1, 1] -= 1.75 * a                          # a smile draws the upper lip flatter
+    b = np.exp(-((x - CM) / 175) ** 4) * np.exp(-((y - MY) / 62) ** 2); D[:, 6, 1] += np.clip(-(y - MY) * .34, -13, 13) * b; D[:, 6, 2] -= 15 * b; c_ = G(MR, MY, 70, 60) + G(ML, MY, 70, 60); D[:, 6, 2] -= 6 * c_; D[:, 6, 1] += 5 * c_     # the lips press together and roll in a little
+    a = np.exp(-((x - CM + 5) / 125) ** 2 / 2) * np.exp(-((y + 1560) / 150) ** 2 / 2); D[:, 7, 1] += 40 * a; D[:, 7, 2] += 11 * a + 9 * np.exp(-((x - CM + 5) / 80) ** 2 / 2) * np.exp(-((y + 1500) / 70) ** 2 / 2)      # the throat rises when she swallows
     return D
 def shapes(o, low, skin):
     q = flat(where(o, low)); k = np.maximum(S(-60, 60, q[:, 2] - 350) * S(-1000, -930, q[:, 1]), S(-1080, -1180, q[:, 1]) * S(150, 260, q[:, 2]) * S(-2050, -1950, q[:, 1])) * skin; D = field(q) * k[:, None, None]; h = 2.; Dx = (field(q + [h, 0, 0]) - field(q - [h, 0, 0])) / (2 * h) * k[:, None, None]; Dy = (field(q + [0, h, 0]) - field(q - [0, h, 0])) / (2 * h) * k[:, None, None]
@@ -179,7 +179,21 @@ def grace():
     calm.corners(o, sys.modules[__name__]); calm.corners(m_, sys.modules[__name__])
     names, D, N, Dm, Nm, ease = calm.shapes(o, T, m_, Tm, tex, sys.modules[__name__]); n = len(D); o['face'], o['faceN'] = small(D.reshape(n, -1), N.reshape(n, -1)); n = len(Dm); m_['face'], m_['faceN'] = small(Dm.reshape(n, -1), Nm.reshape(n, -1)); cv2.imwrite(f'{OUT}/grace-eyes_calm.webp', np.round(np.clip(ease, 0, 1)[..., ::-1] * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
     P = {**{k: v for k, v in P.items() if k not in ('head', 'mouth')}, **two(('grace', 0.), o, T, np.zeros(len(D), bool)), 'mouth': pack(m_, Tm)}; H['faces'] = names; H['eyes'] = {**see(0.), 'calm': calm.BOX}; write(f'{OUT}/grace.body', H, P)
+def naomi():
+    "Naomi was supplied with closed lips and painted eyes. She keeps both, and her face at rest is exactly as it was: she only gets lips that can part when she speaks (mouth.py), and the shapes of a soft smile"
+    global MR, ML, MY, EYES, CE, CM, MID, FRONT; level(0., [0., 1.5575]); MR, ML, MY, EYES, CE, CM, MID, FRONT = -262., 258., -675., dict(R=-330., L=330.), 0, 0, 0, 300; tex = cv2.imread(f'{SRC}/naomi-head_color.webp')[..., ::-1] / 255.; H, P = read(f'{SRC}/naomi.body'); assert 'face' not in P, 'she has them already: start from the figure that guest/make.py wrote'
+    os.environ.setdefault('WHO', 'woman'); from mouth import make; o, T = dense(P['head']); n0 = len(o['pos']); names = [b[0] for b in H['bones']]; X = where(o, 0.); uv = np.c_[o['uv'][:, 0], 1 - o['uv'][:, 1]]; Z = len(tex); c = tex[np.clip((uv[:, 1] * Z).astype(int), 0, Z - 1), np.clip((uv[:, 0] * Z).astype(int), 0, Z - 1)]; hair = (c.mean(1) < .33) & (X[:, 1] > 1.50) & (np.abs(X[:, 0]) > .05)
+    LINE = [(-.0262, 1.4902), (-.0215, 1.4900), (-.0160, 1.4899), (-.0100, 1.4898), (-.0050, 1.4894), (0, 1.4890), (.0050, 1.4893), (.0100, 1.4897), (.0160, 1.4899), (.0215, 1.4900), (.0258, 1.4901)]; more = {m: o[m].astype(float) for m in ('arms', 'legs', 'blink', 'breath') if m in o}
+    c, T, D, ins = make(dict(P=X, N=o['nor'][:, :3] / 127., U=uv, was=np.arange(n0)[:, None] * 1., **more), T, LINE, ~hair * 1., None, {k: i for i, k in enumerate(names)}, chin=-.034, size=.95, nets=(1.1,)); n = len(c['P']); print('points', n0, '->', n); put = lambda v, t: np.round(v).astype(t); new = dict(pos=put((c['P'] - [0, 1, 0]) * 25000, np.int16), nor=put(np.clip(c['N'], -1, 1) * 127, np.int8), uv=np.c_[c['U'][:, 0], 1 - c['U'][:, 1]].astype(np.float32), **{m: put(c[m], o[m].dtype) for m in more})
+    for m in ('pos', 'nor'): new[m] = np.c_[new[m], np.zeros(n, new[m].dtype)]
+    head = names.index('head'); new['bi'] = np.tile(np.array([head, 0, 0, 0], np.uint8), (n, 1)); new['bw'] = np.tile(np.array([255, 0, 0, 0], np.uint8), (n, 1)); assert (np.abs(c['P'][n0:, :2] - [0, 1.485]) < [.05, .05]).all()
+    for m in new: new[m][:n0] = o[m]   # every point that was there stays exactly as it was
+    new['mouth'] = put(np.clip(D / .08, -1, 1) * 32767, np.int16); o = new; Dm = ins['mouth']; m_ = dict(pos=np.c_[put((ins['P'] - [0, 1, 0]) * 25000, np.int16), np.zeros(len(ins['P']), np.int16)], nor=np.c_[put(np.clip(ins['N'], -1, 1) * 127, np.int8), np.zeros(len(ins['P']), np.int8)], uv=np.c_[ins['U'][:, 0], 1 - ins['U'][:, 1]].astype(np.float32), bi=np.tile(np.array([head, 0, 0, 0], np.uint8), (len(ins['P']), 1)), bw=np.tile(np.array([255, 0, 0, 0], np.uint8), (len(ins['P']), 1)), mouth=put(np.clip(Dm / .08, -1, 1) * 32767, np.int16))
+    # her smile takes the inner ends of her brows up a little, which lets go of the stern look. manner: how often she smiles, and that a trace of it stays when she rests
+    def soft(o_, skin): D, N = shapes(o_, 0., skin); D[:, :2] = D[:, :2] * 1.22 + .30 * D[:, 5:6]; N[:, :2] = N[:, :2] * 1.22 + .30 * N[:, 5:6]; D[:, 2] *= 1.15; N[:, 2] *= 1.15; k = len(D); return small(D.reshape(k, -1), N.reshape(k, -1))
+    q = flat(where(o, 0.)); hr = np.zeros(n); hr[:n0] = hair; o['face'], o['faceN'] = soft(o, np.where(np.abs(q[:, 0]) > 500, 1 - hr, 1.)); m_['face'], m_['faceN'] = soft(m_, 1.); P = {**{k: v for k, v in P.items() if k != 'head'}, **two(('naomi', 0.), o, T, np.zeros(n, bool)), 'mouth': pack(m_, ins['I'].astype(int))}; H['faces'] = list(SHAPES); H['manner'] = dict(warm=[1.0, 1.35], spell=[9, 16], calm=[6, 11], rest=.40); write(f'{OUT}/naomi.body', H, P)
 if __name__ == '__main__':
-    todo = sys.argv[3:] or ['sayo', 'grace']
+    todo = sys.argv[3:] or ['sayo', 'grace', 'naomi']
     if 'sayo' in todo: sayo()
     if 'grace' in todo: grace()
+    if 'naomi' in todo: naomi()
