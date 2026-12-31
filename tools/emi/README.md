@@ -2,7 +2,7 @@
 
 Hana, Emi and Ren are built here. Their faces, hair, eyes, skin, muscles and clothes are written in these files, so any of them can be changed by changing a number. All three are original characters and adults. Hana and Ren are drawn close to life, Emi like an animated figure. Hana was rebuilt in December 2026: her build is measured from photographs of a top swimmer, and her face keeps the free body's own nose, lips and eyelids. Emi still has the build that both women had before; she gets Hana's when the owner has approved it.
 
-A fourth trainer, Naomi, was made from a finished figure that the owner supplied: see `guest/README.md`.
+A fourth trainer, Naomi, was made from a finished figure that the owner supplied: see `guest/README.md`. Her face got its smile, and lips that part, from `alive.py`. Sayo (`seated`, `standing`) and Grace (`lying`, and `sitting` for the sofa) were made in the same way.
 
 Only the starting body comes from elsewhere: the MakeHuman base mesh, its shape sliders and its joint weights, which are in the public domain (CC0). None of the MakeHuman or MPFB program code is used.
 
